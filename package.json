@@ -12,7 +12,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2",
     "png-to-ico": "^3.0.1",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
   },
   "dependencies": {
     "@tauri-apps/plugin-autostart": "^2.5.1"
