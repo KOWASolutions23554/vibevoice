@@ -16,3 +16,8 @@ Thumbs.db
 
 # Launch material for social media, not part of the project
 launch/
+
+# Private project notes
+PROJECT_STATUS.md
+CLAUDE.md
+HANDOFF.md
