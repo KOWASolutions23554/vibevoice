@@ -8,65 +8,64 @@
     <link rel="stylesheet" href="index.css" />
   </head>
   <body>
-    <main class="device">
-      <h1 class="visually-hidden">Vibe Voice</h1>
+    <div class="light" aria-hidden="true"><i></i><i></i><i></i></div>
 
-      <section class="idle" id="display">
-        <div class="display surface">
-          <header class="display-top">
-            <span class="lamp" aria-hidden="true"></span>
-            <p class="state" id="state" role="status">Bereit</p>
-            <span class="timer" id="timer" hidden>0:00</span>
-            <span class="badge" id="mode-badge">AUTO</span>
-          </header>
-          <canvas class="trace" id="trace" aria-hidden="true"></canvas>
-          <div class="readout">
-            <p id="readout" tabindex="0"></p>
-            <button id="copy" class="copy" type="button" hidden>Kopieren</button>
-          </div>
-        </div>
-      </section>
+    <header class="titlebar" data-tauri-drag-region>
+      <img src="assets/logo.svg" alt="" width="20" height="20" />
+      <h1>Vibe Voice</h1>
+      <button id="minimize" type="button" aria-label="Minimieren">
+        <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
+      </button>
+      <button id="close" type="button" aria-label="Schließen">
+        <svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
+      </button>
+    </header>
+
+    <main id="main" class="idle">
+      <div class="orb-stage">
+        <canvas id="orb" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="status">
+        <p class="state" role="status"><span id="state">Bereit</span></p>
+        <span class="timer" id="timer" hidden>0:00</span>
+      </div>
+      <div class="readout">
+        <p id="readout" tabindex="0"></p>
+        <button id="copy" class="glass chip" type="button" hidden>Text kopieren</button>
+      </div>
 
       <section class="keys" aria-label="Aufnahme starten">
         <div class="caps" id="caps"></div>
-        <p>Halten und sprechen. Zweimal kurz drücken nimmt freihändig auf.</p>
+        <p>Halten und sprechen, zweimal drücken für freihändig</p>
       </section>
 
-      <section class="panel" id="key-panel">
-        <details id="key-details">
-          <summary>
-            <span>Groq-Schlüssel</span>
-            <span class="key-state" id="key-state">Wird geprüft</span>
-          </summary>
-          <div class="key-form">
-            <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq-Schlüssel" aria-describedby="key-error" autocomplete="off" spellcheck="false" />
-            <button id="show-api-key" type="button">Zeigen</button>
-            <button id="test-api-key" type="button">Prüfen</button>
-          </div>
-          <p class="key-error" id="key-error" role="alert"></p>
-          <button id="get-api-key" class="link" type="button">Kostenlosen Schlüssel bei Groq holen</button>
-        </details>
+      <section class="segments glass" id="segments" aria-label="Sprache">
+        <button type="button" data-language="de">Deutsch</button>
+        <button type="button" data-language="de-en">Deutsch → Englisch</button>
+        <select id="other-language" aria-label="Andere Sprache">
+          <option value="" hidden>Andere</option>
+          <option value="auto">Automatisch</option>
+          <option value="en">Englisch</option>
+          <option value="uk">Ukrainisch</option>
+          <option value="fr">Französisch</option>
+          <option value="es">Spanisch</option>
+          <option value="it">Italienisch</option>
+        </select>
+        <span class="lens" id="lens" aria-hidden="true"></span>
       </section>
 
-      <section class="language">
-        <h2>Sprache</h2>
-        <div class="segments">
-          <button type="button" data-language="de">Deutsch</button>
-          <button type="button" data-language="de-en">Deutsch → Englisch</button>
-          <select id="other-language" aria-label="Andere Sprache">
-            <option value="" hidden>Andere</option>
-            <option value="auto">Automatisch</option>
-            <option value="en">Englisch</option>
-            <option value="uk">Ukrainisch</option>
-            <option value="fr">Französisch</option>
-            <option value="es">Spanisch</option>
-            <option value="it">Italienisch</option>
-          </select>
-        </div>
-        <p class="note"><kbd>Strg</kbd> + <kbd>Alt</kbd> wechselt überall zwischen den ersten beiden.</p>
-      </section>
+      <button id="open-settings" class="glass settings-button" type="button">Einstellungen</button>
+    </main>
 
-      <section class="panel">
+    <section class="sheet" id="sheet" aria-labelledby="sheet-title" inert>
+      <header class="sheet-top">
+        <h2 id="sheet-title">Einstellungen</h2>
+        <span class="saved" id="saved" role="status"></span>
+        <button id="close-settings" class="glass chip" type="button">Fertig</button>
+      </header>
+
+      <div class="group">
         <div class="row">
           <label for="microphone">Mikrofon</label>
           <select id="microphone"></select>
@@ -81,13 +80,16 @@
           </select>
         </div>
         <div class="row">
-          <label for="mouse-button">Maustaste<small>Zurück/Vor ist auf ihr dann aus</small></label>
+          <label for="mouse-button">Maustaste<small>Ersetzt Zurück oder Vor</small></label>
           <select id="mouse-button">
             <option value="">Aus</option>
             <option value="Mouse4">Maustaste 4 (Zurück)</option>
             <option value="Mouse5">Maustaste 5 (Vor)</option>
           </select>
         </div>
+      </div>
+
+      <div class="group">
         <label class="row">
           <span>Remote-Modus<small>Damit der Text auch über Parsec ankommt</small></span>
           <input id="remote-typing" class="switch" type="checkbox" role="switch" />
@@ -96,10 +98,24 @@
           <span>Mit Windows starten</span>
           <input id="autostart" class="switch" type="checkbox" role="switch" />
         </label>
-      </section>
+      </div>
 
-      <p class="saved" id="saved" role="status">Änderungen werden sofort gespeichert.</p>
-    </main>
+      <details class="group" id="key-details">
+        <summary>
+          <span>Groq-Schlüssel</span>
+          <span class="key-state" id="key-state">Wird geprüft</span>
+        </summary>
+        <div class="key-form">
+          <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq-Schlüssel" aria-describedby="key-error" autocomplete="off" spellcheck="false" />
+          <button id="show-api-key" type="button">Zeigen</button>
+          <button id="test-api-key" type="button">Prüfen</button>
+        </div>
+        <p class="key-error" id="key-error" role="alert"></p>
+        <button id="get-api-key" class="link" type="button">Kostenlosen Schlüssel bei Groq holen</button>
+      </details>
+
+      <p class="note"><kbd>Strg</kbd> + <kbd>Alt</kbd> wechselt überall zwischen Deutsch und Deutsch → Englisch.</p>
+    </section>
 
     <script type="module" src="main.js"></script>
   </body>

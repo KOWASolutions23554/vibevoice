@@ -13,8 +13,11 @@
         "label": "main",
         "title": "Vibe Voice Tool",
         "theme": "Light",
-        "width": 440,
-        "height": 750,
+        "decorations": false,
+        "transparent": true,
+        "windowEffects": { "effects": ["acrylic"] },
+        "width": 400,
+        "height": 690,
         "visible": false,
         "center": true,
         "resizable": false,
@@ -31,7 +34,7 @@
         "skipTaskbar": true,
         "visible": false,
         "width": 340,
-        "height": 76,
+        "height": 84,
         "resizable": false,
         "focus": false
       }

@@ -1,14 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#8B5CF6"/>
-      <stop offset="0.5" stop-color="#7C3AED"/>
-      <stop offset="1" stop-color="#5B21B6"/>
+    <radialGradient id="glass" cx="0.36" cy="0.26" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#e3f0e6"/>
+      <stop offset="1" stop-color="#a9cdb6"/>
+    </radialGradient>
+    <linearGradient id="liquid" x1="0" y1="0.1" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a9a63"/>
+      <stop offset="0.45" stop-color="#0f5f3a"/>
+      <stop offset="1" stop-color="#083a24"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.6" cy="0.92" r="0.42">
+      <stop offset="0" stop-color="#8fe0b0" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#8fe0b0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ccbb0"/>
+      <stop offset="0.5" stop-color="#74b592"/>
+      <stop offset="1" stop-color="#2f8a5c"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+    </linearGradient>
+    <clipPath id="inside"><circle cx="256" cy="256" r="218"/></clipPath>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <path d="M18 14L31 46" stroke="white" stroke-width="6.5" stroke-linecap="round"/>
-  <path d="M46 14L33 46" stroke="white" stroke-width="6.5" stroke-linecap="round"/>
-  <path d="M25 51C25 51 32 57 39 51" stroke="white" stroke-opacity="0.7" stroke-width="3.8" stroke-linecap="round" fill="none"/>
-  <path d="M20.5 56C20.5 56 32 63 43.5 56" stroke="white" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <circle cx="256" cy="256" r="240" fill="url(#glass)"/>
+  <g clip-path="url(#inside)">
+    <!-- The liquid surface is a sound wave that dips into a V -->
+    <path d="M20 190C70 120 122 118 158 190L222 318Q256 380 290 318L354 190C390 118 442 120 492 190V512H20Z" fill="#8ccba6" transform="translate(0 -26)"/>
+    <path d="M20 190C70 120 122 118 158 190L222 318Q256 380 290 318L354 190C390 118 442 120 492 190V512H20Z" fill="url(#liquid)"/>
+    <circle cx="256" cy="256" r="218" fill="url(#glow)"/>
+  </g>
+  <circle cx="256" cy="256" r="232" fill="none" stroke="url(#rim)" stroke-width="16"/>
+  <path d="M96 176C122 96 196 56 268 58C214 78 150 112 122 178C112 200 90 198 96 176Z" fill="url(#shine)"/>
 </svg>

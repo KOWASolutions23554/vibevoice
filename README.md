@@ -45,7 +45,7 @@ It is intentionally simple: **speech in, prompt out**.
 | **🎯** | **Prompt-first** | Optimized for AI-agent instructions instead of brittle app detection |
 | **🧹** | **Hallucination filter** | Silent tails are trimmed and phantom transcriptions filtered out |
 | **🩹** | **No clipped words** | A short pre-roll buffers audio before you even press, so word starts survive |
-| **〰** | **Real voice trace** | The bars show your actual mic level, and a silent mic triggers a warning |
+| **🫧** | **Living glass orb** | Your real mic level moves the liquid, and a silent mic triggers a warning |
 | **📋** | **Last dictation** | The last text stays in the settings window to copy, in memory only |
 | **💊** | **Minimal overlay** | Tiny listening pill with a mode badge (`DE` / `DE→EN`) — never in the way |
 | **🔇** | **System tray** | Lives silently in the tray, starts with Windows if you want |
@@ -117,7 +117,7 @@ To uninstall later: **Settings → Apps → Installed apps → Vibe Voice Tool �
 1. Without a key, the settings window opens by itself. Later, click the icon in the **system tray** (bottom-right)
 2. The interface is in German
 3. Paste your **own Groq API key** under **Groq-Schlüssel** (or click the link to get one free) — it is checked automatically
-4. Say something — if the voice trace moves, your microphone works
+4. Say something — if the liquid in the orb makes waves, your microphone works
 5. Pick your language. Every change is saved immediately
 6. Hold `Ctrl+Win` and start talking
 
@@ -236,7 +236,9 @@ vibevoice/
 │   ├── index.html / index.css    # Settings window
 │   ├── overlay.html / .css / .js # Recording overlay pill
 │   ├── main.js                   # Settings logic
-│   ├── trace.js                  # Live voice trace
+│   ├── orb.js                    # Glass orb (WebGL)
+│   ├── lens.js                   # Refraction of the glass language switch
+│   ├── mic.js                    # Mic level polling
 │   ├── theme.css                 # Shared colors + fonts
 │   ├── modes.js                  # Shared language-mode labels
 │   └── assets/logo.svg           # App logo

@@ -1,19 +1,21 @@
-import { modeBadge } from "./modes.js";
-import { createTrace, formatDuration } from "./trace.js";
+import { applyLens } from "./lens.js";
+import { createMeter, formatDuration } from "./mic.js";
+import { createOrb } from "./orb.js";
 
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const { getCurrentWindow } = window.__TAURI__.window;
 
 const byId = (id) => document.getElementById(id);
-const display = byId("display");
+const main = byId("main");
+const sheet = byId("sheet");
+const lens = byId("lens");
 const stateText = byId("state");
 const timerText = byId("timer");
 const readout = byId("readout");
 const copyButton = byId("copy");
 const caps = byId("caps");
 const apiKeyInput = byId("api-key");
-const keyPanel = byId("key-panel");
 const keyDetails = byId("key-details");
 const keyState = byId("key-state");
 const keyError = byId("key-error");
@@ -36,15 +38,18 @@ const STATES = {
   error: "Hat nicht geklappt",
 };
 const KEY_NAMES = { Ctrl: "Strg", Shift: "Umschalt" };
-const SAVE_HINT = saved.textContent;
-const MIC_HINT = "Sag kurz etwas: Bewegt sich die Linie, funktioniert dein Mikrofon.";
+const MIC_HINT = "Sag kurz etwas. Schlägt die Flüssigkeit Wellen, funktioniert dein Mikrofon.";
 
 let language = "auto";
 let transcript = "";
 let recordingSince = 0;
 let savedTimer = null;
 
-const trace = createTrace(byId("trace"), () => {
+const orb = createOrb(byId("orb"));
+const meter = createMeter((height) => {
+  if (main.className !== "transcribing" && main.className !== "error") {
+    orb.setLevel(height);
+  }
   if (recordingSince) {
     timerText.textContent = formatDuration(Date.now() - recordingSince);
   }
@@ -52,7 +57,8 @@ const trace = createTrace(byId("trace"), () => {
 
 function setState(state) {
   const recording = state === "recording" || state === "locked";
-  display.className = state;
+  main.className = state;
+  orb.setState(state);
   stateText.textContent = STATES[state];
   caps.classList.toggle("pressed", state === "recording");
   recordingSince = recording ? recordingSince || Date.now() : 0;
@@ -75,9 +81,22 @@ function showLocked() {
   showReadout("Nochmal drücken beendet die Aufnahme.");
 }
 
+function moveLens() {
+  const active = byId("segments").querySelector(".active");
+  // Slightly larger than the segment, so the lens stands proud of the glass.
+  lens.style.width = `${active.offsetWidth + 6}px`;
+  lens.style.transform = `translateX(${active.offsetLeft - 3}px)`;
+}
+
+function openSettings(open) {
+  document.body.classList.toggle("settings-open", open);
+  sheet.inert = !open;
+  main.inert = open;
+  (open ? byId("close-settings") : byId("open-settings")).focus({ focusVisible: false });
+}
+
 function renderLanguage(value) {
   language = value;
-  byId("mode-badge").textContent = modeBadge(value);
   let isButton = false;
   for (const button of languageButtons) {
     const active = button.dataset.language === value;
@@ -87,12 +106,13 @@ function renderLanguage(value) {
   }
   otherLanguage.value = isButton ? "" : value;
   otherLanguage.classList.toggle("active", !isButton);
+  moveLens();
 }
 
 function renderCaps() {
   const cap = (text) => {
     const element = document.createElement("span");
-    element.className = "cap";
+    element.className = "cap glass";
     element.textContent = text;
     return element;
   };
@@ -133,8 +153,8 @@ async function save() {
 
   try {
     await invoke("save_config_cmd", { config });
-    showSaved("Gespeichert", "confirm");
-    savedTimer = setTimeout(() => showSaved(SAVE_HINT), 2000);
+    showSaved("✓ Gespeichert");
+    savedTimer = setTimeout(() => showSaved(""), 2000);
   } catch (error) {
     showSaved(`Nicht gespeichert: ${error}`, "error");
   }
@@ -146,9 +166,9 @@ function showKeyState(message, error = "") {
   keyState.classList.toggle("error", failed);
   keyError.textContent = error;
   apiKeyInput.setAttribute("aria-invalid", failed);
-  keyPanel.classList.toggle("needed", failed);
   if (failed) {
     keyDetails.open = true;
+    openSettings(true);
   }
 }
 
@@ -214,6 +234,20 @@ copyButton.addEventListener("click", async () => {
   setTimeout(() => (copyButton.textContent = "Kopieren"), 1600);
 });
 
+byId("open-settings").addEventListener("click", () => openSettings(true));
+byId("close-settings").addEventListener("click", () => openSettings(false));
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !sheet.inert) {
+    openSettings(false);
+  }
+});
+
+byId("minimize").addEventListener("click", () => getCurrentWindow().minimize());
+byId("close").addEventListener("click", () => getCurrentWindow().close());
+
+// The lens filter only fits one size, so it is renewed once the lens has settled.
+lens.addEventListener("transitionend", () => applyLens(lens));
+
 window.addEventListener("focus", () => refreshMicrophones(microphoneSelect.value));
 
 listen("recording-start", (event) => {
@@ -242,13 +276,19 @@ listen("pipeline-error", (event) => {
 // Keeps the open settings window in sync when the mode is switched by hotkey.
 listen("language-changed", (event) => renderLanguage(event.payload));
 
-// The trace only runs while the window is visible. The key is re-checked each
-// time, so its state is always current without a manual test click.
-listen("settings-shown", () => {
-  trace.start();
+function wake() {
+  meter.start();
+  orb.start();
   verifyApiKey();
+}
+
+// The orb only runs while the window is visible. The key is re-checked each
+// time, so its state is always current without a manual test click.
+listen("settings-shown", wake);
+listen("settings-hidden", () => {
+  meter.stop();
+  orb.stop();
 });
-listen("settings-hidden", () => trace.stop());
 
 const config = await invoke("get_config");
 apiKeyInput.value = config.api_key;
@@ -259,10 +299,10 @@ remoteTypingInput.checked = config.remote_typing;
 renderLanguage(config.language);
 renderCaps();
 showReadout();
+applyLens(lens);
 await refreshMicrophones(config.microphone);
 
 // On first launch the window is already open before this page has loaded.
 if (await getCurrentWindow().isVisible()) {
-  trace.start();
-  verifyApiKey();
+  wake();
 }

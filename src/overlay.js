@@ -1,5 +1,6 @@
 import { modeBadge, modeLabel } from "./modes.js";
-import { createTrace, formatDuration } from "./trace.js";
+import { createMeter, formatDuration } from "./mic.js";
+import { createOrb } from "./orb.js";
 
 const { listen } = window.__TAURI__.event;
 const { invoke } = window.__TAURI__.core;
@@ -20,7 +21,9 @@ let language = "auto";
 let startedAt = 0;
 let heardSound = false;
 
-const trace = createTrace(document.getElementById("trace"), (level) => {
+const orb = createOrb(document.getElementById("orb"));
+const meter = createMeter((height, level) => {
+  orb.setLevel(height);
   const now = Date.now();
   if (level >= SILENCE_LEVEL) {
     heardSound = true;
@@ -37,6 +40,7 @@ const trace = createTrace(document.getElementById("trace"), (level) => {
 function setStage(...states) {
   clearTimeout(hideTimer);
   stage.className = ["stage", ...states].join(" ");
+  meter.stop();
 }
 
 function renderMode() {
@@ -48,27 +52,31 @@ function showRecording(event) {
   startedAt = Date.now();
   heardSound = false;
   statusText.textContent = formatDuration(0);
-  trace.start();
+  orb.setState("recording");
+  orb.start();
+  meter.start();
 }
 
 function showLocked() {
   setStage("visible", "locked");
+  meter.start();
 }
 
 function showTranscribing() {
   setStage("visible", "transcribing");
   statusText.textContent = language === "de-en" ? "Übersetze" : "Schreibe";
-  trace.settle();
+  orb.setState("transcribing");
 }
 
 function hideOverlay() {
   setStage();
-  trace.stop();
+  orb.stop();
 }
 
 function showError(message) {
   setStage("visible", "error");
-  trace.stop();
+  orb.setState("error");
+  orb.start();
   statusText.textContent = message;
   hideTimer = setTimeout(hideOverlay, ERROR_MS);
 }
@@ -77,6 +85,8 @@ function showError(message) {
 // switch never leaves a pill hanging on screen.
 function showModeFlash() {
   setStage("visible", "mode-flash");
+  orb.setState("idle");
+  orb.start();
   statusText.textContent = modeLabel(language);
   hideTimer = setTimeout(() => {
     hideOverlay();

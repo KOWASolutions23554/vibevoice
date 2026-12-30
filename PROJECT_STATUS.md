@@ -24,14 +24,14 @@
   beschädigt, LocalPackage fehlte) manuell bereinigt und danach sauber neu installiert.
 
 **In Arbeit:**
-- Neues Design + UX (30.12., Version 0.2.0), gebaut und getestet, wartet auf Fabians Urteil:
-  ruhige Palette nach Fabians Bildvorlage (Waldgrün/Mint/Elfenbein/Stein, Serifenschrift Sitka,
-  nur hell; Farben in `src/theme.css`), Display füllt sich beim Zuhören grün, echte Stimmspur (`mic_level` in lib.rs, `src/trace.js`),
-  Tasten-Anzeige, letzter Text zum Kopieren (nur im Arbeitsspeicher), sofortiges Speichern,
-  alles auf Deutsch. Linksklick aufs Tray-Symbol öffnet Einstellungen.
-  Ohne Groq-Schlüssel öffnet sich das Fenster beim Start. Warnung bei stummem Mikrofon.
-  Logo/Tray-Symbol sind noch violett (Umfärben angeboten). MSI vor Installation neu bauen.
-  Noch offen: /simplify, Installation, Test mit echter Stimme, Bild im README (promo-banner).
+- Komplett neues Design „Glas“ (30.12., Version 0.2.0), gebaut und getestet, wartet auf Fabians Urteil:
+  Glaskugel mit grüner Flüssigkeit (`src/orb.js`, WebGL), die sich mit dem echten Mikrofonpegel
+  bewegt (`src/mic.js`, `mic_level` in lib.rs). Fenster ohne Windows-Rahmen, Desktop scheint
+  verschwommen durch (acrylic in tauri.conf.json). Sprachschalter mit echter Lichtbrechung
+  (`src/lens.js`). Einstellungen als eigenes Blatt. Neues Logo (`src/assets/logo.svg`, alle Icons daraus).
+  Dazu: letzter Text zum Kopieren (nur Arbeitsspeicher), sofortiges Speichern, alles auf Deutsch,
+  Linksklick aufs Tray-Symbol öffnet das Fenster, Warnung bei stummem Mikrofon.
+  Noch offen: /simplify, Installation, Test mit echter Stimme, altes violettes Werbebild im README.
 
 **Nächster konkreter Schritt:**
 - Neues Design (0.2.0) Fabian zeigen, Feedback einarbeiten, installieren.
@@ -57,4 +57,5 @@
   (HKCU\...\Run) danach auf diese Exe → hinterher auf "C:\Program Files\..." zurücksetzen.
 - Fabians USB-Mikrofon liefert bei Stille exakt 0 (eigene Rauschsperre). Eine flache Linie ist dann kein Fehler.
 - Live-Vorschau: `npm run dev -- --no-watch` mit eigenem APPDATA + WEBVIEW2_USER_DATA_FOLDER starten;
-  Änderungen in `src/` erscheinen sofort. Danach Autostart-Eintrag prüfen (siehe oben).
+  Änderungen in `src/` erscheinen sofort. In der Vorschau eine ANDERE Aufnahmetaste einstellen als
+  in der installierten Version (Fabian nutzt Umschalt+Win und Maus 5), sonst reagieren beide. Danach Autostart-Eintrag prüfen (siehe oben).
