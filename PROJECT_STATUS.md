@@ -7,7 +7,7 @@
   „Maustaste (zusätzlich)“ im Einstellungsfenster (`config.mouse_button`, Standard: Aus).
   Halten = aufnehmen, Doppelklick = Dauerbetrieb, Tastenkombination geht weiter. Die gewählte
   Taste wird verschluckt (kein „Zurück“/„Vor“ im Browser). Umsetzung: `mouse_proc` in hotkey.rs.
-  Tests 19/19 grün, Live-Test mit simulierten Maustasten bestanden. Noch NICHT installiert.
+  Tests 19/19 grün, Live-Test mit simulierten Maustasten bestanden. Am 30.12. auf dem PC installiert, auf dem Laptop noch nicht.
 - Remote-Modus für Parsec (02.10., Version 0.1.11): neuer Schalter „Remote-Modus (Parsec)“
   im Einstellungsfenster (`config.remote_typing`). Ist er an, wird der Text nicht über die
   Zwischenablage eingefügt, sondern als echte Tastendrücke (Scancodes, passend zum
@@ -27,7 +27,7 @@
 - Nichts.
 
 **Nächster konkreter Schritt:**
-- v0.1.12 installieren (MSI liegt in src-tauri/target/release/bundle/msi, braucht Adminrechte),
+- Auf dem PC (v0.1.12 ist installiert)
   in den Einstellungen die Maustaste wählen und mit echter Maus testen, auch über Parsec.
 - Für den Laptop (dort läuft VibeVoice beim Fernsteuern des PCs): pushen und Tag `v0.1.12`
   setzen → GitHub-Workflow baut die MSI.
