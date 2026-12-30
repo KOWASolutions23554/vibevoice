@@ -7,6 +7,16 @@ updates:
     groups:
       rust:
         update-types: [minor, patch]
+    # Major versions of the audio, hotkey and network crates need manual testing.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: cpal
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: windows
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: reqwest
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /
     schedule:
