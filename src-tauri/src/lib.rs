@@ -16,7 +16,7 @@ use hotkey::{
 use std::sync::{Arc, Mutex};
 use tauri::{
     menu::{Menu, MenuItem},
-    tray::TrayIconBuilder,
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Listener, Manager, RunEvent, State, WebviewWindow,
 };
 use tauri_plugin_autostart::ManagerExt;
@@ -106,6 +106,11 @@ fn list_microphones(state: State<'_, AppState>) -> Vec<String> {
 }
 
 #[tauri::command]
+fn mic_level() -> f32 {
+    audio::current_level()
+}
+
+#[tauri::command]
 async fn test_api_key(api_key: String) -> Result<(), String> {
     transcription::test_api_key(&api_key).await
 }
@@ -135,6 +140,14 @@ fn position_overlay(overlay: &WebviewWindow, app: &AppHandle) {
         let bottom_margin = 16;
         let y = work.position.y + work.size.height as i32 - window.height as i32 - bottom_margin;
         let _ = overlay.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+}
+
+fn show_settings(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        let _ = app.emit("settings-shown", ());
     }
 }
 
@@ -197,7 +210,7 @@ async fn process_recording(app: AppHandle) {
     if !recording.has_speech() {
         emit_pipeline_error(
             &app,
-            "No speech detected. Hold the keys longer and speak closer to the mic.",
+            "Nichts gehört. Taste länger halten und näher ans Mikrofon.",
         );
         return;
     }
@@ -208,7 +221,7 @@ async fn process_recording(app: AppHandle) {
 
     let config = app.state::<AppState>().config.lock().unwrap().clone();
     if config.api_key.is_empty() {
-        emit_pipeline_error(&app, "No Groq API key configured. Open Settings from the tray.");
+        emit_pipeline_error(&app, "Groq-Schlüssel fehlt. Bitte in den Einstellungen eintragen.");
         return;
     }
 
@@ -223,6 +236,7 @@ async fn process_recording(app: AppHandle) {
             let text = format_transcript(&text);
             if transcription::should_insert_transcript(&text, duration_ms, rms) {
                 hide_overlay(&app);
+                let _ = app.emit("transcript", text.clone());
 
                 let text_to_insert = text;
                 let remote_typing = config.remote_typing;
@@ -231,20 +245,20 @@ async fn process_recording(app: AppHandle) {
                     let result = clipboard::inject_text(&text_to_insert, remote_typing);
                     let _ = tx.send(result);
                 }) {
-                    emit_pipeline_error(&app, &format!("Failed to schedule paste: {error}"));
+                    emit_pipeline_error(&app, &format!("Einfügen fehlgeschlagen: {error}"));
                 } else if let Ok(result) = rx.recv() {
                     if let Err(error) = result {
-                        emit_pipeline_error(&app, &format!("Text injection failed: {error}"));
+                        emit_pipeline_error(&app, &format!("Einfügen fehlgeschlagen: {error}"));
                     }
                 }
             } else {
                 emit_pipeline_error(
                     &app,
-                    "Speech was filtered. Try speaking a full sentence for at least half a second.",
+                    "Nicht verstanden. Bitte einen ganzen Satz sprechen.",
                 );
             }
         }
-        Err(error) => emit_pipeline_error(&app, &format!("Transcription failed: {error}")),
+        Err(error) => emit_pipeline_error(&app, &error),
     }
 }
 
@@ -289,8 +303,8 @@ pub fn run() {
                 }
             }
 
-            let settings_item = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", "Einstellungen", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&settings_item, &quit_item])?;
 
             let tray_icon = {
@@ -305,17 +319,27 @@ pub fn run() {
 
             tray_builder
                 .on_menu_event(|app, event| match event.id.as_ref() {
-                    "settings" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
-                            let _ = app.emit("settings-shown", ());
-                        }
-                    }
+                    "settings" => show_settings(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
+                .show_menu_on_left_click(false)
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_settings(tray.app_handle());
+                    }
+                })
                 .build(app)?;
+
+            // Without a key nothing works yet, so start with the settings open.
+            if startup_config.api_key.is_empty() {
+                show_settings(app.handle());
+            }
 
             let app_handle = app.handle().clone();
             app.listen("recording-start", move |_event| {
@@ -333,7 +357,7 @@ pub fn run() {
                             if let Err(error) = state.audio.start_recording() {
                                 emit_pipeline_error(
                                     &pipeline_app,
-                                    &format!("Recording failed: {error}"),
+                                    &format!("Aufnahme geht nicht: {error}"),
                                 );
                             }
                         }
@@ -360,6 +384,7 @@ pub fn run() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
+                let _ = window.emit("settings-hidden", ());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -367,7 +392,8 @@ pub fn run() {
             save_config_cmd,
             test_api_key,
             open_url,
-            list_microphones
+            list_microphones,
+            mic_level
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

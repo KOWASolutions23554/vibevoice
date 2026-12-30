@@ -1,167 +1,99 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vibe Voice Tool</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="index.css" />
   </head>
   <body>
-    <div class="bg-mesh" aria-hidden="true"></div>
-
-    <div class="window">
-      <header class="topbar">
-        <div class="brand">
-          <div class="brand-logo-wrap">
-            <img class="brand-logo" src="assets/logo.svg" alt="Vibe Voice" />
-            <div class="brand-glow"></div>
-          </div>
-          <div>
-            <h1>Vibe Voice</h1>
-            <p>Voice-to-text for vibe coding</p>
-          </div>
+    <main class="device">
+      <section class="display" id="display" data-state="idle">
+        <header class="display-top">
+          <span class="lamp" aria-hidden="true"></span>
+          <h1 class="state" id="state" role="status">Bereit</h1>
+          <span class="timer" id="timer" hidden>0:00</span>
+          <span class="badge" id="mode-badge">AUTO</span>
+        </header>
+        <canvas class="trace" id="trace" aria-hidden="true"></canvas>
+        <div class="readout">
+          <p id="readout"></p>
+          <button id="copy" class="copy" type="button" hidden>Kopieren</button>
         </div>
-        <div class="status-pill" id="status-pill">
-          <span class="status-dot"></span>
-          <span class="status-text">Ready</span>
+      </section>
+
+      <section class="keys" aria-label="Aufnahme starten">
+        <div class="caps" id="caps"></div>
+        <p>Halten und sprechen. Zweimal kurz drücken nimmt freihändig auf.</p>
+      </section>
+
+      <section class="panel" id="key-panel">
+        <details id="key-details">
+          <summary>
+            <span>Groq-Schlüssel</span>
+            <span class="key-state" id="key-state">Wird geprüft</span>
+          </summary>
+          <div class="key-form">
+            <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq-Schlüssel" autocomplete="off" spellcheck="false" />
+            <button id="test-api-key" type="button">Prüfen</button>
+          </div>
+          <button id="get-api-key" class="link" type="button">Kostenlosen Schlüssel bei Groq holen</button>
+        </details>
+      </section>
+
+      <section class="language">
+        <h2>Sprache</h2>
+        <div class="segments">
+          <button type="button" data-language="de">Deutsch</button>
+          <button type="button" data-language="de-en">Deutsch → Englisch</button>
+          <select id="other-language" aria-label="Andere Sprache">
+            <option value="" hidden>Andere</option>
+            <option value="auto">Automatisch</option>
+            <option value="en">Englisch</option>
+            <option value="uk">Ukrainisch</option>
+            <option value="fr">Französisch</option>
+            <option value="es">Spanisch</option>
+            <option value="it">Italienisch</option>
+          </select>
         </div>
-      </header>
+        <p class="note"><kbd>Strg</kbd> + <kbd>Alt</kbd> wechselt überall zwischen den ersten beiden.</p>
+      </section>
 
-      <main class="content">
-        <section class="card">
-          <div class="card-header">
-            <div class="card-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-            </div>
-            <div>
-              <h2>API Key</h2>
-              <p>Groq Whisper transcription engine</p>
-            </div>
-          </div>
-          <div class="field-row">
-            <input id="api-key" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false" />
-            <button id="test-api-key" class="btn btn-ghost" type="button">Test</button>
-          </div>
-          <button id="get-api-key" class="api-link" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            Get your free API key at groq.com
-          </button>
-        </section>
-
-        <section class="card-grid">
-          <div class="card compact">
-            <label for="language">Sprache & Modus</label>
-            <select id="language">
-              <option value="auto">Auto-detect</option>
-              <option value="de">Deutsch</option>
-              <option value="de-en">Deutsch → English (Übersetzung)</option>
-              <option value="en">English</option>
-              <option value="uk">Українська</option>
-              <option value="fr">Français</option>
-              <option value="es">Español</option>
-              <option value="it">Italiano</option>
-            </select>
-            <p class="hint" id="language-hint">Deutsch rein &middot; Deutsch raus</p>
-          </div>
-
-          <div class="card compact">
-            <label for="hotkey">Aufnahme-Taste</label>
-            <select id="hotkey">
-              <option value="Ctrl+Win">Ctrl + Win</option>
-              <option value="Ctrl+Shift">Ctrl + Shift</option>
-              <option value="Alt+Win">Alt + Win</option>
-              <option value="Shift+Win">Shift + Win</option>
-            </select>
-            <p class="hint">Halten = aufnehmen &middot; Doppeltipp = Dauerbetrieb</p>
-          </div>
-        </section>
-
-        <section class="card compact">
-          <label for="mouse-button">Maustaste (zusätzlich)</label>
+      <section class="panel">
+        <div class="row">
+          <label for="microphone">Mikrofon</label>
+          <select id="microphone"></select>
+        </div>
+        <div class="row">
+          <label for="hotkey">Tasten</label>
+          <select id="hotkey">
+            <option value="Ctrl+Win">Strg + Win</option>
+            <option value="Ctrl+Shift">Strg + Umschalt</option>
+            <option value="Alt+Win">Alt + Win</option>
+            <option value="Shift+Win">Umschalt + Win</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="mouse-button">Maustaste<small>Zurück/Vor ist auf ihr dann aus</small></label>
           <select id="mouse-button">
             <option value="">Aus</option>
-            <option value="Mouse4">Maustaste 4 (Seite, „Zurück“)</option>
-            <option value="Mouse5">Maustaste 5 (Seite, „Vor“)</option>
+            <option value="Mouse4">Maustaste 4 (Zurück)</option>
+            <option value="Mouse5">Maustaste 5 (Vor)</option>
           </select>
-          <p class="hint">Halten = aufnehmen &middot; Doppelklick = Dauerbetrieb &middot; „Zurück“ / „Vor“ ist auf dieser Taste dann aus</p>
-        </section>
-
-        <section class="card compact">
-          <label for="microphone">Mikrofon</label>
-          <select id="microphone">
-            <option value="default">Standard (Windows-Standard)</option>
-          </select>
-          <p class="hint" id="microphone-hint">Folgt automatisch dem aktiven Windows-Mikrofon</p>
-        </section>
-
-        <section class="card compact">
-          <label class="checkbox-row" for="autostart">
-            <input id="autostart" type="checkbox" />
-            <span class="checkbox-copy">
-              <span class="checkbox-title">Start with Windows</span>
-              <span class="checkbox-hint">Launch Vibe Voice automatically when you sign in</span>
-            </span>
-          </label>
-        </section>
-
-        <section class="card compact">
-          <label class="checkbox-row" for="remote-typing">
-            <input id="remote-typing" type="checkbox" />
-            <span class="checkbox-copy">
-              <span class="checkbox-title">Remote-Modus (Parsec)</span>
-              <span class="checkbox-hint">Tippt den Text als echte Tastendrücke, damit er auch über Parsec / Remote Desktop ankommt. Etwas langsamer.</span>
-            </span>
-          </label>
-        </section>
-
-        <section class="card tips">
-          <div class="tip">
-            <div class="tip-icon tip-icon--detect">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            </div>
-            <span>Optimized for <strong>AI prompts</strong>, <strong>Cursor agents</strong> and <strong>vibe coding</strong></span>
-          </div>
-          <div class="tip">
-            <div class="tip-icon tip-icon--listen">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-            </div>
-            <span>Listening indicator appears at the bottom of your screen</span>
-          </div>
-          <div class="tip">
-            <div class="tip-icon tip-icon--lock">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <span>Double-tap <kbd id="tip-hotkey">Ctrl+Win</kbd> for hands-free locked recording</span>
-          </div>
-        </section>
-      </main>
-
-      <footer class="footer">
-        <div class="mode-bar">
-          <span class="mode-bar-label">Aktiver Modus</span>
-          <span class="mode-bar-value" id="mode-bar-value">Auto-Erkennung</span>
-          <span class="mode-bar-keys"><kbd>Ctrl + Alt</kbd> wechselt</span>
         </div>
-        <button id="save-config" class="btn btn-primary" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-          Save settings
-        </button>
-      </footer>
-    </div>
+        <label class="row">
+          <span>Remote-Modus<small>Damit der Text auch über Parsec ankommt</small></span>
+          <input id="remote-typing" class="switch" type="checkbox" role="switch" />
+        </label>
+        <label class="row">
+          <span>Mit Windows starten</span>
+          <input id="autostart" class="switch" type="checkbox" role="switch" />
+        </label>
+      </section>
 
-    <div class="toast" id="toast" aria-live="polite">
-      <svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-      <span class="toast-text">Settings saved</span>
-    </div>
+      <p class="saved" id="saved" role="status">Änderungen werden sofort gespeichert.</p>
+    </main>
 
     <script type="module" src="main.js"></script>
   </body>

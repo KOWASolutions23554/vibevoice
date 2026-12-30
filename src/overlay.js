@@ -1,4 +1,5 @@
 import { modeBadge, modeLabel } from "./modes.js";
+import { createTrace, formatDuration } from "./trace.js";
 
 const { listen } = window.__TAURI__.event;
 const { invoke } = window.__TAURI__.core;
@@ -7,71 +8,77 @@ const { getCurrentWindow } = window.__TAURI__.window;
 const stage = document.getElementById("stage");
 const statusText = document.getElementById("status-text");
 const modeBadgeEl = document.getElementById("mode-badge");
-const lockBadge = document.getElementById("lock-badge");
 
 const MODE_FLASH_MS = 1600;
+const ERROR_MS = 4200;
+// No sound at all for this long after the start: the mic is likely muted or dead.
+const SILENCE_LEVEL = 0.0015;
+const SILENCE_MS = 3000;
 
-let errorTimer = null;
-let flashTimer = null;
+let hideTimer = null;
 let language = "auto";
+let startedAt = 0;
+let heardSound = false;
+
+const trace = createTrace(document.getElementById("trace"), (level) => {
+  const now = Date.now();
+  if (level >= SILENCE_LEVEL) {
+    heardSound = true;
+  }
+  const silent = !heardSound && now - startedAt > SILENCE_MS;
+  stage.classList.toggle("silent", silent);
+  statusText.textContent = silent
+    ? "Kein Ton. Ist das Mikrofon stumm?"
+    : formatDuration(now - startedAt);
+});
 
 // Every state change goes through here so a pending error or mode flash
 // (style + hide timer) can never leak into the next recording.
 function setStage(...states) {
-  clearTimeout(errorTimer);
-  clearTimeout(flashTimer);
-  stage.classList.remove("transcribing", "locked", "error", "mode-flash");
-  stage.classList.add("visible", ...states);
+  clearTimeout(hideTimer);
+  stage.className = ["stage", ...states].join(" ");
 }
 
 function renderMode() {
   modeBadgeEl.textContent = modeBadge(language);
 }
 
-function setLocked(locked) {
-  stage.classList.toggle("locked", locked);
-  lockBadge.hidden = !locked;
-  statusText.textContent = locked ? "Locked" : "Prompt";
-}
-
 function showRecording(event) {
-  setStage();
-  setLocked(Boolean(event.payload?.locked));
+  setStage("visible", ...(event.payload?.locked ? ["locked"] : []));
+  startedAt = Date.now();
+  heardSound = false;
+  statusText.textContent = formatDuration(0);
+  trace.start();
 }
 
 function showLocked() {
-  setStage();
-  setLocked(true);
+  setStage("visible", "locked");
 }
 
 function showTranscribing() {
-  setStage("transcribing");
-  lockBadge.hidden = true;
-  statusText.textContent = "…";
+  setStage("visible", "transcribing");
+  statusText.textContent = language === "de-en" ? "Übersetze" : "Schreibe";
+  trace.settle();
 }
 
 function hideOverlay() {
-  clearTimeout(errorTimer);
-  clearTimeout(flashTimer);
-  stage.classList.remove("visible", "transcribing", "locked", "error", "mode-flash");
-  lockBadge.hidden = true;
-  statusText.textContent = "Prompt";
+  setStage();
+  trace.stop();
 }
 
 function showError(message) {
-  setStage("error");
-  lockBadge.hidden = true;
+  setStage("visible", "error");
+  trace.stop();
   statusText.textContent = message;
-  errorTimer = setTimeout(hideOverlay, 4200);
+  hideTimer = setTimeout(hideOverlay, ERROR_MS);
 }
 
 // Confirmation flash after Ctrl+Alt. The overlay closes itself again so a mode
 // switch never leaves a pill hanging on screen.
 function showModeFlash() {
-  setStage("mode-flash");
-  lockBadge.hidden = true;
+  setStage("visible", "mode-flash");
   statusText.textContent = modeLabel(language);
-  flashTimer = setTimeout(() => {
+  hideTimer = setTimeout(() => {
     hideOverlay();
     getCurrentWindow().hide();
   }, MODE_FLASH_MS);
@@ -82,7 +89,7 @@ listen("recording-locked", showLocked);
 listen("transcribing", showTranscribing);
 listen("overlay-hide", hideOverlay);
 listen("pipeline-error", (event) => {
-  showError(event.payload ?? "Something went wrong");
+  showError(event.payload ?? "Etwas ist schiefgegangen.");
 });
 listen("language-changed", (event) => {
   language = event.payload ?? "auto";

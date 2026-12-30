@@ -4,7 +4,7 @@ use cpal::{SampleFormat, StreamConfig};
 use hound::{SampleFormat as WavSampleFormat, WavSpec, WavWriter};
 use std::collections::VecDeque;
 use std::io::Cursor;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -45,6 +45,20 @@ const TRAILING_SILENCE_PAD_MS: u32 = 150;
 const STREAM_STALE_MS: u64 = 1_500;
 // Stop stale tolerance: allow plenty of room beyond the 400ms hotkey debounce.
 const STOP_STALE_MS: u64 = 2_000;
+
+// Current microphone level (f32 bits) for the voice trace. It falls off gradually
+// so the UI does not miss peaks between two polls.
+static LEVEL: AtomicU32 = AtomicU32::new(0);
+const LEVEL_DECAY: f32 = 0.8;
+
+pub fn current_level() -> f32 {
+    f32::from_bits(LEVEL.load(Ordering::Relaxed))
+}
+
+fn update_level(data: &[i16]) {
+    let level = window_rms(data).max(current_level() * LEVEL_DECAY);
+    LEVEL.store(level.to_bits(), Ordering::Relaxed);
+}
 
 impl RecordingResult {
     pub fn has_speech(&self) -> bool {
@@ -157,7 +171,7 @@ impl Recorder {
             return Ok(first);
         }
 
-        Err("No microphone found".to_string())
+        Err("Kein Mikrofon gefunden. Bitte eins anschließen.".to_string())
     }
 
     fn prepare_stream(&mut self) -> Result<(), String> {
@@ -165,6 +179,7 @@ impl Recorder {
             return Ok(());
         }
 
+        LEVEL.store(0, Ordering::Relaxed);
         let device = self.find_device()?;
         let dev_name = safe_device_name(&device);
 
@@ -404,7 +419,7 @@ impl Recorder {
         }
 
         if stream_had_issues {
-            return Err("Microphone connection lost — reconnected. Please try again.".to_string());
+            return Err("Mikrofon war kurz weg. Bitte nochmal sprechen.".to_string());
         }
 
         Ok(result)
@@ -500,6 +515,7 @@ impl AudioHandle {
 }
 
 fn append_samples(samples: &Arc<Mutex<Vec<i16>>>, data: &[i16], channels: usize) {
+    update_level(data);
     let mut buffer = samples.lock().unwrap();
     if channels <= 1 {
         buffer.extend_from_slice(data);
@@ -518,6 +534,7 @@ fn append_preroll(
     channels: usize,
     max_samples: usize,
 ) {
+    update_level(data);
     let mut buffer = preroll.lock().unwrap();
     if channels <= 1 {
         buffer.extend(data.iter().copied());

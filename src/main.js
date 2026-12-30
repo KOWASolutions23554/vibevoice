@@ -1,152 +1,123 @@
-import { modeHint, modeLabel } from "./modes.js";
+import { modeBadge } from "./modes.js";
+import { createTrace, formatDuration } from "./trace.js";
 
 const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const { getCurrentWindow } = window.__TAURI__.window;
 
-const apiKeyInput = document.getElementById("api-key");
-const languageSelect = document.getElementById("language");
-const languageHint = document.getElementById("language-hint");
-const hotkeySelect = document.getElementById("hotkey");
-const mouseButtonSelect = document.getElementById("mouse-button");
-const microphoneSelect = document.getElementById("microphone");
-const microphoneHint = document.getElementById("microphone-hint");
-const autostartInput = document.getElementById("autostart");
-const remoteTypingInput = document.getElementById("remote-typing");
-const statusPill = document.getElementById("status-pill");
-const statusText = statusPill.querySelector(".status-text");
-const saveButton = document.getElementById("save-config");
-const testButton = document.getElementById("test-api-key");
-const toast = document.getElementById("toast");
-const modeBarValue = document.getElementById("mode-bar-value");
-const tipHotkey = document.getElementById("tip-hotkey");
+const byId = (id) => document.getElementById(id);
+const display = byId("display");
+const stateText = byId("state");
+const timerText = byId("timer");
+const readout = byId("readout");
+const copyButton = byId("copy");
+const caps = byId("caps");
+const apiKeyInput = byId("api-key");
+const keyPanel = byId("key-panel");
+const keyDetails = byId("key-details");
+const keyState = byId("key-state");
+const otherLanguage = byId("other-language");
+const languageButtons = document.querySelectorAll("[data-language]");
+const hotkeySelect = byId("hotkey");
+const mouseButtonSelect = byId("mouse-button");
+const microphoneSelect = byId("microphone");
+const autostartInput = byId("autostart");
+const remoteTypingInput = byId("remote-typing");
+const saved = byId("saved");
 
-let toastTimer = null;
+const STATES = {
+  idle: "Bereit",
+  recording: "Ich höre zu",
+  locked: "Freihändig",
+  transcribing: "Ich schreibe",
+  error: "Hat nicht geklappt",
+};
+const KEY_NAMES = { Ctrl: "Strg", Shift: "Umschalt" };
+const MIC_HINT = "Sag kurz etwas: Bewegt sich die Linie, funktioniert dein Mikrofon.";
 
-function setStatus(text, isError = false) {
-  statusText.textContent = text;
-  // The pill clips long errors, so keep the full text reachable on hover.
-  statusPill.title = text;
-  statusPill.classList.toggle("error", isError);
-}
+let language = "auto";
+let transcript = "";
+let recordingSince = 0;
 
-function showToast(message) {
-  const toastText = toast.querySelector(".toast-text");
-  toastText.textContent = message;
-  toast.classList.add("visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2200);
-}
-
-function renderLanguage(language) {
-  languageSelect.value = language;
-  languageHint.textContent = modeHint(language);
-  modeBarValue.textContent = modeLabel(language);
-}
-
-function renderHotkeys() {
-  tipHotkey.textContent = hotkeySelect.value;
-}
-
-function renderMicrophoneHint() {
-  if (microphoneSelect.value === "default") {
-    microphoneHint.textContent = "Folgt automatisch dem aktiven Windows-Mikrofon";
-  } else {
-    microphoneHint.textContent = "Fest ausgewähltes Mikrofon";
+const trace = createTrace(byId("trace"), () => {
+  if (recordingSince) {
+    timerText.textContent = formatDuration(Date.now() - recordingSince);
   }
-}
-
-async function refreshMicrophones(currentSelection = "default") {
-  try {
-    const devices = await invoke("list_microphones");
-    const active = currentSelection || microphoneSelect.value || "default";
-    microphoneSelect.innerHTML = "";
-
-    const defaultOption = document.createElement("option");
-    defaultOption.value = "default";
-    defaultOption.textContent = "Standard (Windows-Standard)";
-    microphoneSelect.appendChild(defaultOption);
-
-    let matchFound = active === "default";
-    for (const device of devices) {
-      const option = document.createElement("option");
-      option.value = device;
-      option.textContent = device;
-      if (device === active) {
-        option.selected = true;
-        matchFound = true;
-      }
-      microphoneSelect.appendChild(option);
-    }
-
-    if (!matchFound && active && active !== "default") {
-      const customOption = document.createElement("option");
-      customOption.value = active;
-      customOption.textContent = `${active} (getrennt)`;
-      customOption.selected = true;
-      microphoneSelect.appendChild(customOption);
-    } else if (!matchFound) {
-      defaultOption.selected = true;
-    }
-
-    renderMicrophoneHint();
-  } catch (err) {
-    console.error("Failed to list microphones:", err);
-  }
-}
-
-function populateForm(config) {
-  apiKeyInput.value = config.api_key ?? "";
-  hotkeySelect.value = config.hotkey ?? "Ctrl+Win";
-  mouseButtonSelect.value = config.mouse_button ?? "";
-  autostartInput.checked = Boolean(config.autostart);
-  remoteTypingInput.checked = Boolean(config.remote_typing);
-  renderLanguage(config.language ?? "auto");
-  renderHotkeys();
-}
-
-async function loadConfig() {
-  try {
-    const config = await invoke("get_config");
-    await refreshMicrophones(config.microphone ?? "default");
-    populateForm(config);
-    setStatus("Ready");
-  } catch (error) {
-    setStatus(`Error: ${error}`, true);
-  }
-}
-
-async function verifyApiKey() {
-  const apiKey = apiKeyInput.value.trim();
-  if (!apiKey) {
-    setStatus("API key missing", true);
-    return false;
-  }
-
-  setStatus("Testing…");
-  try {
-    await invoke("test_api_key", { apiKey });
-    setStatus("API key valid");
-    return true;
-  } catch (error) {
-    setStatus("API key invalid", true);
-    return false;
-  }
-}
-
-languageSelect.addEventListener("change", () => {
-  renderLanguage(languageSelect.value);
 });
 
-hotkeySelect.addEventListener("change", renderHotkeys);
-microphoneSelect.addEventListener("change", renderMicrophoneHint);
+function setState(state) {
+  const recording = state === "recording" || state === "locked";
+  display.dataset.state = state;
+  stateText.textContent = STATES[state];
+  caps.classList.toggle("pressed", state === "recording");
+  recordingSince = recording ? recordingSince || Date.now() : 0;
+  timerText.hidden = !recording;
+  if (recording) {
+    timerText.textContent = formatDuration(Date.now() - recordingSince);
+  }
+}
 
-window.addEventListener("focus", () => {
-  refreshMicrophones(microphoneSelect.value);
-});
+function showReadout(message = transcript || MIC_HINT) {
+  readout.textContent = message;
+  readout.title = message;
+  readout.classList.toggle("transcript", message === transcript);
+  // Stays available after an error, so a failed paste never costs the text.
+  copyButton.hidden = !transcript;
+}
 
-saveButton.addEventListener("click", async () => {
+function showLocked() {
+  setState("locked");
+  showReadout("Nochmal drücken beendet die Aufnahme.");
+}
+
+function renderLanguage(value) {
+  language = value;
+  byId("mode-badge").textContent = modeBadge(value);
+  let isButton = false;
+  for (const button of languageButtons) {
+    const active = button.dataset.language === value;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", active);
+    isButton ||= active;
+  }
+  otherLanguage.value = isButton ? "" : value;
+  otherLanguage.classList.toggle("active", !isButton);
+}
+
+function renderCaps() {
+  const cap = (text) => {
+    const element = document.createElement("span");
+    element.className = "cap";
+    element.textContent = text;
+    return element;
+  };
+  const keys = hotkeySelect.value.split("+").map((key) => cap(KEY_NAMES[key] ?? key));
+  caps.replaceChildren(...keys);
+  if (mouseButtonSelect.value) {
+    caps.append("oder", cap(mouseButtonSelect.value.replace("Mouse", "Maus ")));
+  }
+}
+
+async function refreshMicrophones(selected) {
+  const devices = await invoke("list_microphones");
+  const options = [new Option("Windows-Standard", "default")];
+  options.push(...devices.map((device) => new Option(device, device)));
+  if (selected !== "default" && !devices.includes(selected)) {
+    options.push(new Option(`${selected} (getrennt)`, selected));
+  }
+  microphoneSelect.replaceChildren(...options);
+  microphoneSelect.value = selected;
+}
+
+function showSaved(message, isError = false) {
+  saved.textContent = message;
+  saved.classList.toggle("error", isError);
+}
+
+async function save() {
   const config = {
     api_key: apiKeyInput.value.trim(),
-    language: languageSelect.value,
+    language,
     hotkey: hotkeySelect.value,
     mouse_button: mouseButtonSelect.value,
     autostart: autostartInput.checked,
@@ -156,39 +127,122 @@ saveButton.addEventListener("click", async () => {
 
   try {
     await invoke("save_config_cmd", { config });
-    setStatus("Ready");
-    showToast("Settings saved");
+    showSaved("Gespeichert.");
   } catch (error) {
-    setStatus("Save failed", true);
+    showSaved(`Nicht gespeichert: ${error}`, true);
   }
-});
+}
 
-testButton.addEventListener("click", async () => {
-  const valid = await verifyApiKey();
-  if (valid) {
-    showToast("API key is valid");
+function showKeyState(message, needsAction) {
+  keyState.textContent = message;
+  keyState.classList.toggle("error", needsAction);
+  keyPanel.classList.toggle("needed", needsAction);
+  if (needsAction) {
+    keyDetails.open = true;
   }
+}
+
+async function verifyApiKey() {
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) {
+    showKeyState("Fehlt noch", true);
+    return;
+  }
+
+  showKeyState("Wird geprüft", false);
+  try {
+    await invoke("test_api_key", { apiKey });
+    showKeyState("Funktioniert", false);
+  } catch (error) {
+    showKeyState(error, true);
+  }
+}
+
+for (const button of languageButtons) {
+  button.addEventListener("click", () => {
+    renderLanguage(button.dataset.language);
+    save();
+  });
+}
+
+otherLanguage.addEventListener("change", () => {
+  renderLanguage(otherLanguage.value);
+  save();
 });
 
-document.getElementById("get-api-key").addEventListener("click", () => {
-  invoke("open_url", { url: "https://console.groq.com/keys" });
-});
+for (const control of [hotkeySelect, mouseButtonSelect, microphoneSelect, autostartInput, remoteTypingInput]) {
+  control.addEventListener("change", () => {
+    renderCaps();
+    save();
+  });
+}
 
-window.__TAURI__.event.listen("pipeline-error", (event) => {
-  const message = event.payload ?? "Recording failed";
-  setStatus(message, true);
-  showToast(message);
-});
-
-// Keeps the open settings window in sync when the mode is switched by hotkey.
-window.__TAURI__.event.listen("language-changed", (event) => {
-  renderLanguage(event.payload ?? "auto");
-});
-
-// Re-check the saved API key every time the settings window is opened, so the
-// status pill always shows the current key state without a manual test click.
-window.__TAURI__.event.listen("settings-shown", () => {
+apiKeyInput.addEventListener("change", async () => {
+  await save();
   verifyApiKey();
 });
 
-loadConfig();
+byId("test-api-key").addEventListener("click", verifyApiKey);
+
+byId("get-api-key").addEventListener("click", () => {
+  invoke("open_url", { url: "https://console.groq.com/keys" });
+});
+
+copyButton.addEventListener("click", async () => {
+  await navigator.clipboard.writeText(transcript);
+  copyButton.textContent = "Kopiert";
+  setTimeout(() => (copyButton.textContent = "Kopieren"), 1600);
+});
+
+window.addEventListener("focus", () => refreshMicrophones(microphoneSelect.value));
+
+listen("recording-start", (event) => {
+  if (event.payload?.locked) {
+    showLocked();
+  } else {
+    setState("recording");
+    showReadout("Loslassen, dann wird der Text eingefügt.");
+  }
+});
+listen("recording-locked", showLocked);
+listen("transcribing", () => {
+  setState("transcribing");
+  showReadout("");
+});
+listen("transcript", (event) => {
+  transcript = event.payload;
+  setState("idle");
+  showReadout();
+});
+listen("pipeline-error", (event) => {
+  setState("error");
+  showReadout(event.payload);
+});
+
+// Keeps the open settings window in sync when the mode is switched by hotkey.
+listen("language-changed", (event) => renderLanguage(event.payload));
+
+// The trace only runs while the window is visible. The key is re-checked each
+// time, so its state is always current without a manual test click.
+listen("settings-shown", () => {
+  trace.start();
+  verifyApiKey();
+});
+listen("settings-hidden", () => trace.stop());
+
+const config = await invoke("get_config");
+apiKeyInput.value = config.api_key;
+hotkeySelect.value = config.hotkey;
+mouseButtonSelect.value = config.mouse_button;
+autostartInput.checked = config.autostart;
+remoteTypingInput.checked = config.remote_typing;
+renderLanguage(config.language);
+renderCaps();
+showReadout();
+await refreshMicrophones(config.microphone);
+
+// On first launch the window is already open before this page has loaded.
+if (await getCurrentWindow().isVisible()) {
+  trace.start();
+  verifyApiKey();
+}

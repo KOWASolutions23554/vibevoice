@@ -228,7 +228,7 @@ fn send_inputs(inputs: &[INPUT]) -> Result<(), String> {
     unsafe {
         let sent = SendInput(inputs, size_of::<INPUT>() as i32);
         if sent as usize != inputs.len() {
-            return Err("Failed to simulate keystrokes".to_string());
+            return Err("Windows hat die Tastendrücke blockiert.".to_string());
         }
     }
 

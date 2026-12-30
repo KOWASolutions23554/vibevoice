@@ -165,7 +165,7 @@ async fn translate_text_to_english(text: &str, api_key: &str) -> Result<String, 
         .first()
         .map(|choice| strip_enclosing_quotes(choice.message.content.trim()).to_string())
         .filter(|text| !text.is_empty())
-        .ok_or_else(|| "Groq translation returned no text".to_string())
+        .ok_or_else(|| "Groq hat keine Übersetzung geliefert.".to_string())
 }
 
 #[derive(Serialize)]
@@ -197,6 +197,17 @@ struct ChatChoiceMessage {
     content: String,
 }
 
+const NO_CONNECTION: &str = "Groq ist nicht erreichbar. Internetverbindung prüfen.";
+
+// Plain-language message for the overlay; the raw answer goes to the log.
+fn status_message(status: reqwest::StatusCode) -> String {
+    match status.as_u16() {
+        401 => "Groq-Schlüssel ist ungültig.".to_string(),
+        429 => "Groq-Limit erreicht. Kurz warten und nochmal versuchen.".to_string(),
+        _ => format!("Groq meldet einen Fehler ({status})."),
+    }
+}
+
 // Send a Groq request, retrying once on network hiccups and transient server
 // errors (429/5xx) so the user does not have to re-speak the sentence.
 async fn send_with_retry(
@@ -213,14 +224,16 @@ async fn send_with_retry(
             Ok(response) => {
                 let status = response.status();
                 let body = response.text().await.unwrap_or_default();
-                last_error = format!("Groq API error {status}: {body}");
+                eprintln!("Groq API error {status}: {body}");
+                last_error = status_message(status);
                 let retryable = status.as_u16() == 429 || status.is_server_error();
                 if !retryable {
                     return Err(last_error);
                 }
             }
             Err(error) => {
-                last_error = error.to_string();
+                eprintln!("Groq request failed: {error}");
+                last_error = NO_CONNECTION.to_string();
             }
         }
     }
@@ -324,11 +337,11 @@ pub async fn test_api_key(api_key: &str) -> Result<(), String> {
         .bearer_auth(api_key)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| NO_CONNECTION.to_string())?;
 
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(format!("Invalid API key ({})", response.status()))
+        Err(status_message(response.status()))
     }
 }

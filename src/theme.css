@@ -1,0 +1,23 @@
+/* Shared by the settings window and the overlay. The display is always dark,
+   the casing around it follows the Windows theme. */
+:root {
+  --display: #1a1130;
+  --display-line: #3a2d5c;
+  --display-text: #f1ecff;
+  --display-muted: #a99cc9;
+  --trace: #b9a4ff;
+  --rec: #ff6a57;
+  --font-label: "Bahnschrift", "Segoe UI", sans-serif;
+  --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}

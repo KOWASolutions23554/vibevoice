@@ -45,6 +45,8 @@ It is intentionally simple: **speech in, prompt out**.
 | **🎯** | **Prompt-first** | Optimized for AI-agent instructions instead of brittle app detection |
 | **🧹** | **Hallucination filter** | Silent tails are trimmed and phantom transcriptions filtered out |
 | **🩹** | **No clipped words** | A short pre-roll buffers audio before you even press, so word starts survive |
+| **〰** | **Real voice trace** | The bars show your actual mic level, and a silent mic triggers a warning |
+| **📋** | **Last dictation** | The last text stays in the settings window to copy, in memory only |
 | **💊** | **Minimal overlay** | Tiny listening pill with a mode badge (`DE` / `DE→EN`) — never in the way |
 | **🔇** | **System tray** | Lives silently in the tray, starts with Windows if you want |
 | **✅** | **Key check on open** | Settings validates your Groq API key automatically every time it opens |
@@ -112,11 +114,11 @@ To uninstall later: **Settings → Apps → Installed apps → Vibe Voice Tool �
 
 ### First launch
 
-1. The app starts in the **system tray** (bottom-right)
-2. Right-click the tray icon → **Settings**
-3. Paste your **own Groq API key** (or click the link to get one free) — Vibe Voice checks it automatically and shows **API key valid** in the top-right corner
-4. Leave language on **Auto-detect** or pick one
-5. **Save settings** — you'll see a confirmation toast
+1. Without a key, the settings window opens by itself. Later, click the icon in the **system tray** (bottom-right)
+2. The interface is in German
+3. Paste your **own Groq API key** under **Groq-Schlüssel** (or click the link to get one free) — it is checked automatically
+4. Say something — if the voice trace moves, your microphone works
+5. Pick your language. Every change is saved immediately
 6. Hold `Ctrl+Win` and start talking
 
 ---
@@ -160,7 +162,7 @@ The MSI file is created at:
 | **Double-tap** `Ctrl+Win` | **Locked mode** — recording continues hands-free |
 | **Tap** `Ctrl+Win` (while locked) | Stop recording, transcribe and paste |
 
-Locked mode shows a `🔒 Locked` indicator in the overlay so you know it's running.
+Locked mode shows a lock in the overlay so you know it's running.
 
 The record combo is configurable in settings — `Ctrl+Win` (default), `Ctrl+Shift`, `Alt+Win`
 or `Shift+Win`.
@@ -233,7 +235,9 @@ vibevoice/
 ├── src/                          # Frontend
 │   ├── index.html / index.css    # Settings window
 │   ├── overlay.html / .css / .js # Recording overlay pill
-│   ├── main.js                   # Settings logic + toast
+│   ├── main.js                   # Settings logic
+│   ├── trace.js                  # Live voice trace
+│   ├── theme.css                 # Shared colors + fonts
 │   ├── modes.js                  # Shared language-mode labels
 │   └── assets/logo.svg           # App logo
 ├── src-tauri/
@@ -278,9 +282,9 @@ You must bring your own Groq API key. The app never ships with one, and your sav
 
 | Symptom | Fix |
 |---|---|
-| “No speech detected” | Speak a full sentence and hold the key a bit longer — very short mumbles are filtered out on purpose |
-| “API key invalid” in settings | Create a fresh key at [console.groq.com/keys](https://console.groq.com/keys) and paste it, then click **Save settings** |
-| Wrong language detected | Pin your language in settings instead of **Auto-detect** |
+| “Nichts gehört” | Speak a full sentence and hold the key a bit longer — very short mumbles are filtered out on purpose |
+| “Groq-Schlüssel ist ungültig” | Create a fresh key at [console.groq.com/keys](https://console.groq.com/keys) and paste it |
+| Wrong language detected | Pin your language in settings instead of **Automatisch** |
 | Phantom words at the end of a transcript | This should be gone in 0.1.8+ — silent tails are trimmed before transcription. If you still see it, please open an issue |
 
 ---

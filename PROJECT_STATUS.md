@@ -24,9 +24,15 @@
   beschädigt, LocalPackage fehlte) manuell bereinigt und danach sauber neu installiert.
 
 **In Arbeit:**
-- Nichts.
+- Neues Design + UX (30.12., Version 0.2.0), gebaut und getestet, wartet auf Fabians Urteil:
+  „Diktiergerät“ mit dunklem Display, echter Stimmspur (`mic_level` in lib.rs, `src/trace.js`),
+  Tasten-Anzeige, letzter Text zum Kopieren (nur im Arbeitsspeicher), sofortiges Speichern,
+  alles auf Deutsch, hell/dunkel nach Windows. Linksklick aufs Tray-Symbol öffnet Einstellungen.
+  Ohne Groq-Schlüssel öffnet sich das Fenster beim Start. Warnung bei stummem Mikrofon.
+  Noch offen: /simplify, Installation, Test mit echter Stimme, Bild im README (promo-banner).
 
 **Nächster konkreter Schritt:**
+- Neues Design (0.2.0) Fabian zeigen, Feedback einarbeiten, installieren.
 - Auf dem PC (v0.1.12 ist installiert)
   in den Einstellungen die Maustaste wählen und mit echter Maus testen, auch über Parsec.
 - Für den Laptop (dort läuft VibeVoice beim Fernsteuern des PCs): pushen und Tag `v0.1.12`
@@ -47,3 +53,4 @@
   in einer erhöhten PowerShell, danach normale MSI-Installation.
 - Startet man eine selbst gebaute Exe mit `autostart: true`, zeigt der Autostart-Eintrag
   (HKCU\...\Run) danach auf diese Exe → hinterher auf "C:\Program Files\..." zurücksetzen.
+- Fabians USB-Mikrofon liefert bei Stille exakt 0 (eigene Rauschsperre). Eine flache Linie ist dann kein Fehler.

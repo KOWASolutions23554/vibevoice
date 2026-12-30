@@ -1,178 +1,105 @@
-:root {
-  color-scheme: dark;
-}
-
 html,
 body {
-  margin: 0;
-  width: 100%;
   height: 100%;
   overflow: hidden;
   background: transparent;
-  font-family: "Segoe UI", system-ui, sans-serif;
 }
 
 .stage {
-  width: 100%;
   height: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-bottom: 14px;
   opacity: 0;
   transform: translateY(6px);
-  pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.16s ease;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  --state: var(--rec);
 }
 
 .stage.visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
+}
+
+.stage.transcribing,
+.stage.mode-flash {
+  --state: var(--trace);
 }
 
 .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 8px;
-  border-radius: 999px;
-  background: rgba(10, 14, 28, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  white-space: nowrap;
-}
-
-.logo {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-
-.waveform {
   display: flex;
-  align-items: end;
-  gap: 2px;
-  height: 14px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  max-width: 324px;
+  padding: 6px 15px;
+  border-radius: 20px;
+  background: var(--display);
+  border: 1px solid var(--display-line);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  color: var(--display-text);
 }
 
-.waveform span {
-  width: 3px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #c4b5fd, #7c3aed);
-  animation: wave 0.9s ease-in-out infinite;
-}
-
-.waveform span:nth-child(1) {
-  animation-delay: 0s;
-  height: 5px;
-}
-.waveform span:nth-child(2) {
-  animation-delay: 0.1s;
+.lamp {
+  flex: none;
+  width: 9px;
   height: 9px;
-}
-.waveform span:nth-child(3) {
-  animation-delay: 0.2s;
-  height: 13px;
-}
-.waveform span:nth-child(4) {
-  animation-delay: 0.1s;
-  height: 9px;
-}
-.waveform span:nth-child(5) {
-  animation-delay: 0s;
-  height: 5px;
-}
-
-.status {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #f8fafc;
-  letter-spacing: 0.01em;
-}
-
-.mode {
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  background: rgba(124, 58, 237, 0.18);
-  color: #ddd6fe;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.4;
+  border-radius: 50%;
+  background: var(--state);
 }
 
 .lock {
-  font-size: 0.68rem;
-  line-height: 1;
-}
-
-/* Confirmation after a Ctrl+Alt mode switch */
-.stage.mode-flash .waveform {
   display: none;
-}
-
-.stage.mode-flash .pill {
-  border-color: rgba(167, 139, 250, 0.45);
-}
-
-.stage.mode-flash .status {
-  color: #ede9fe;
+  flex: none;
+  width: 12px;
+  height: 14px;
+  color: var(--state);
 }
 
 .stage.locked .pill {
-  border-color: rgba(167, 139, 250, 0.45);
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(124, 58, 237, 0.25);
+  border-color: var(--state);
 }
 
-.stage.locked .status {
-  color: #c4b5fd;
+.stage.locked .lock {
+  display: block;
 }
 
-.stage.transcribing .waveform span {
-  background: linear-gradient(180deg, #93c5fd, #6366f1);
-  animation-duration: 0.65s;
-}
-
-.stage.transcribing .status {
-  color: #bfdbfe;
-}
-
-.stage.error .pill {
-  border-color: rgba(248, 113, 113, 0.45);
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(239, 68, 68, 0.2);
-}
-
-.stage.error .waveform,
-.stage.error .mode {
+.stage.locked .lamp {
   display: none;
 }
 
-.stage.error .pill {
-  white-space: normal;
+.trace {
+  width: 118px;
+  height: 24px;
+  color: var(--state);
 }
 
-.stage.error .status {
-  color: #fecaca;
-  max-width: 270px;
-  line-height: 1.35;
+.stage.silent .trace,
+.stage.mode-flash .trace,
+.stage.error .trace,
+.stage.error .mode,
+.stage.mode-flash .mode {
+  display: none;
+}
+
+.status {
+  font: 600 14px/1.25 var(--font-label);
+  font-variant-numeric: tabular-nums;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
-@keyframes wave {
-  0%,
-  100% {
-    transform: scaleY(0.5);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
+.mode {
+  flex: none;
+  font: 600 12px/1 var(--font-label);
+  color: var(--display-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
   }
 }
