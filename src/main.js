@@ -1,5 +1,6 @@
 import { applyLens } from "./lens.js";
 import { createMeter, formatDuration } from "./mic.js";
+import { modeLabel } from "./modes.js";
 import { createOrb } from "./orb.js";
 
 const { invoke } = window.__TAURI__.core;
@@ -47,9 +48,7 @@ let savedTimer = null;
 
 const orb = createOrb(byId("orb"));
 const meter = createMeter((height) => {
-  if (main.className !== "transcribing" && main.className !== "error") {
-    orb.setLevel(height);
-  }
+  orb.setLevel(height);
   if (recordingSince) {
     timerText.textContent = formatDuration(Date.now() - recordingSince);
   }
@@ -86,6 +85,8 @@ function moveLens() {
   // Slightly larger than the segment, so the lens stands proud of the glass.
   lens.style.width = `${active.offsetWidth + 6}px`;
   lens.style.transform = `translateX(${active.offsetLeft - 3}px)`;
+  // The refraction only fits one size, so it is renewed once the lens has settled.
+  Promise.allSettled(lens.getAnimations().map((move) => move.finished)).then(() => applyLens(lens));
 }
 
 function openSettings(open) {
@@ -160,13 +161,13 @@ async function save() {
   }
 }
 
-function showKeyState(message, error = "") {
-  const failed = error !== "";
+function showKeyState(message, error = "", rejected = false) {
   keyState.textContent = message;
-  keyState.classList.toggle("error", failed);
+  keyState.classList.toggle("error", error !== "");
   keyError.textContent = error;
-  apiKeyInput.setAttribute("aria-invalid", failed);
-  if (failed) {
+  apiKeyInput.setAttribute("aria-invalid", rejected);
+  // Being offline says nothing about the key, so only a bad one interrupts.
+  if (rejected) {
     keyDetails.open = true;
     openSettings(true);
   }
@@ -175,7 +176,7 @@ function showKeyState(message, error = "") {
 async function verifyApiKey() {
   const apiKey = apiKeyInput.value.trim();
   if (!apiKey) {
-    showKeyState("Fehlt noch", "Ohne Schlüssel kann Vibe Voice nichts schreiben.");
+    showKeyState("Fehlt noch", "Ohne Schlüssel kann Vibe Voice nichts schreiben.", true);
     apiKeyInput.focus();
     return;
   }
@@ -183,13 +184,20 @@ async function verifyApiKey() {
   showKeyState("Wird geprüft");
   testKeyButton.disabled = true;
   try {
-    await invoke("test_api_key", { apiKey });
-    showKeyState("Funktioniert");
+    if (await invoke("test_api_key", { apiKey })) {
+      showKeyState("Funktioniert");
+    } else {
+      showKeyState("Bitte prüfen", "Groq kennt diesen Schlüssel nicht.", true);
+    }
   } catch (error) {
-    showKeyState("Bitte prüfen", error);
+    showKeyState("Nicht geprüft", error);
   } finally {
     testKeyButton.disabled = false;
   }
+}
+
+for (const element of document.querySelectorAll("[data-language], #other-language option[value]:not([hidden])")) {
+  element.textContent = modeLabel(element.dataset.language ?? element.value);
 }
 
 for (const button of languageButtons) {
@@ -231,7 +239,7 @@ byId("get-api-key").addEventListener("click", () => {
 copyButton.addEventListener("click", async () => {
   await navigator.clipboard.writeText(transcript);
   copyButton.textContent = "Kopiert";
-  setTimeout(() => (copyButton.textContent = "Kopieren"), 1600);
+  setTimeout(() => (copyButton.textContent = "Text kopieren"), 1600);
 });
 
 byId("open-settings").addEventListener("click", () => openSettings(true));
@@ -244,9 +252,6 @@ window.addEventListener("keydown", (event) => {
 
 byId("minimize").addEventListener("click", () => getCurrentWindow().minimize());
 byId("close").addEventListener("click", () => getCurrentWindow().close());
-
-// The lens filter only fits one size, so it is renewed once the lens has settled.
-lens.addEventListener("transitionend", () => applyLens(lens));
 
 window.addEventListener("focus", () => refreshMicrophones(microphoneSelect.value));
 
@@ -277,6 +282,7 @@ listen("pipeline-error", (event) => {
 listen("language-changed", (event) => renderLanguage(event.payload));
 
 function wake() {
+  document.body.classList.add("awake");
   meter.start();
   orb.start();
   verifyApiKey();
@@ -286,6 +292,7 @@ function wake() {
 // time, so its state is always current without a manual test click.
 listen("settings-shown", wake);
 listen("settings-hidden", () => {
+  document.body.classList.remove("awake");
   meter.stop();
   orb.stop();
 });
@@ -299,7 +306,6 @@ remoteTypingInput.checked = config.remote_typing;
 renderLanguage(config.language);
 renderCaps();
 showReadout();
-applyLens(lens);
 await refreshMicrophones(config.microphone);
 
 // On first launch the window is already open before this page has loaded.

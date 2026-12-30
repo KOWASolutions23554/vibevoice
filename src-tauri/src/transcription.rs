@@ -159,7 +159,7 @@ async fn translate_text_to_english(text: &str, api_key: &str) -> Result<String, 
     let body = response
         .json::<ChatCompletionResponse>()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| NO_CONNECTION.to_string())?;
 
     body.choices
         .first()
@@ -274,7 +274,10 @@ pub async fn transcribe(
     })
     .await?;
 
-    response.text().await.map_err(|e| e.to_string())
+    response
+        .text()
+        .await
+        .map_err(|_| NO_CONNECTION.to_string())
 }
 
 fn is_auto_language(language: &str) -> bool {
@@ -326,7 +329,8 @@ mod tests {
     }
 }
 
-pub async fn test_api_key(api_key: &str) -> Result<(), String> {
+/// Ok(false) means Groq rejected the key, Err that it could not be checked.
+pub async fn test_api_key(api_key: &str) -> Result<bool, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
@@ -339,9 +343,9 @@ pub async fn test_api_key(api_key: &str) -> Result<(), String> {
         .await
         .map_err(|_| NO_CONNECTION.to_string())?;
 
-    if response.status().is_success() {
-        Ok(())
-    } else {
-        Err(status_message(response.status()))
+    match response.status() {
+        status if status.is_success() => Ok(true),
+        reqwest::StatusCode::UNAUTHORIZED => Ok(false),
+        status => Err(status_message(status)),
     }
 }

@@ -5,8 +5,7 @@ const VERTEX = `attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0);
 
 const FRAGMENT = `
 precision highp float;
-uniform vec2 size;
-uniform float time, level, fill, busy, alarm;
+uniform float size, time, level, fill, busy, alarm;
 
 float wave(float x, float t) {
   float calm = 0.018 * sin(x * 3.0 + t * 1.3) + 0.010 * sin(x * 5.3 - t * 1.7);
@@ -26,12 +25,12 @@ float bubble(vec2 p, float seed, float speed) {
 }
 
 void main() {
-  vec2 p = (gl_FragCoord.xy * 2.0 - size) / min(size.x, size.y) / 0.94;
+  vec2 p = (gl_FragCoord.xy * 2.0 - size) / size / 0.94;
   float angle = atan(p.y, p.x);
   float radius = 1.0 - 0.02 * level + 0.02 * level * sin(angle * 3.0 + time * 5.0);
   vec2 s = p / radius;
   float d = length(s);
-  float edge = 3.0 / min(size.x, size.y);
+  float edge = 3.0 / size;
   float inside = smoothstep(1.0 + edge, 1.0 - edge, d);
   if (inside <= 0.0) { gl_FragColor = vec4(0.0); return; }
 
@@ -95,10 +94,11 @@ void main() {
   gl_FragColor = vec4(color, 1.0) * alpha * inside;
 }`;
 
+// hears: whether the voice moves the liquid in this state.
 const LOOKS = {
-  idle: { fill: -0.12, busy: 0, alarm: 0 },
-  recording: { fill: 0.42, busy: 0, alarm: 0 },
-  locked: { fill: 0.42, busy: 0, alarm: 0 },
+  idle: { hears: true, fill: -0.12, busy: 0, alarm: 0 },
+  recording: { hears: true, fill: 0.42, busy: 0, alarm: 0 },
+  locked: { hears: true, fill: 0.42, busy: 0, alarm: 0 },
   transcribing: { fill: 0.1, busy: 1, alarm: 0 },
   error: { fill: -0.42, busy: 0, alarm: 1 },
 };
@@ -165,7 +165,7 @@ export function createOrb(canvas) {
       canvas.width = canvas.height = size;
       gl.viewport(0, 0, size, size);
     }
-    gl.uniform2f(locations.size, size, size);
+    gl.uniform1f(locations.size, size);
     gl.uniform1f(locations.time, time);
     for (const key of ["level", "fill", "busy", "alarm"]) {
       gl.uniform1f(locations[key], now[key]);
@@ -185,12 +185,14 @@ export function createOrb(canvas) {
     },
     setState(state) {
       target = LOOKS[state];
-      if (state === "transcribing" || state === "error") {
+      if (!target.hears) {
         level = 0;
       }
     },
     setLevel(value) {
-      level = value;
+      if (target.hears) {
+        level = value;
+      }
     },
   };
 }

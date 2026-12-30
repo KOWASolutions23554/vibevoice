@@ -3,6 +3,14 @@
 ## Stand: 30.12.2026
 
 **Fertig:**
+- Komplett neues Design „Glas“ (30.12., Version 0.2.0), von Fabian abgenommen, am 30.12. auf dem PC installiert:
+  Glaskugel mit grüner Flüssigkeit (`src/orb.js`, WebGL), die sich mit dem echten Mikrofonpegel
+  bewegt (`src/mic.js`, `mic_level` in lib.rs). Fenster ohne Windows-Rahmen, Desktop scheint
+  verschwommen durch (acrylic in tauri.conf.json). Sprachschalter mit echter Lichtbrechung
+  (`src/lens.js`). Einstellungen als eigenes Blatt. Neues Logo (`src/assets/logo.svg`, alle Icons daraus).
+  Dazu: letzter Text zum Kopieren (nur Arbeitsspeicher), sofortiges Speichern, alles auf Deutsch,
+  Linksklick aufs Tray-Symbol öffnet das Fenster, Warnung bei stummem Mikrofon.
+  Animationen und Mikrofonabfrage stoppen, sobald das Fenster zu oder minimiert ist (Klasse `awake`).
 - Maustaste 4 / 5 als zusätzlicher Aufnahme-Auslöser (30.12., Version 0.1.12): Auswahl
   „Maustaste (zusätzlich)“ im Einstellungsfenster (`config.mouse_button`, Standard: Aus).
   Halten = aufnehmen, Doppelklick = Dauerbetrieb, Tastenkombination geht weiter. Die gewählte
@@ -24,21 +32,12 @@
   beschädigt, LocalPackage fehlte) manuell bereinigt und danach sauber neu installiert.
 
 **In Arbeit:**
-- Komplett neues Design „Glas“ (30.12., Version 0.2.0), gebaut und getestet, wartet auf Fabians Urteil:
-  Glaskugel mit grüner Flüssigkeit (`src/orb.js`, WebGL), die sich mit dem echten Mikrofonpegel
-  bewegt (`src/mic.js`, `mic_level` in lib.rs). Fenster ohne Windows-Rahmen, Desktop scheint
-  verschwommen durch (acrylic in tauri.conf.json). Sprachschalter mit echter Lichtbrechung
-  (`src/lens.js`). Einstellungen als eigenes Blatt. Neues Logo (`src/assets/logo.svg`, alle Icons daraus).
-  Dazu: letzter Text zum Kopieren (nur Arbeitsspeicher), sofortiges Speichern, alles auf Deutsch,
-  Linksklick aufs Tray-Symbol öffnet das Fenster, Warnung bei stummem Mikrofon.
-  Noch offen: /simplify, Installation, Test mit echter Stimme, altes violettes Werbebild im README.
+- Nichts.
 
 **Nächster konkreter Schritt:**
-- Neues Design (0.2.0) Fabian zeigen, Feedback einarbeiten, installieren.
-- Auf dem PC (v0.1.12 ist installiert)
-  in den Einstellungen die Maustaste wählen und mit echter Maus testen, auch über Parsec.
-- Für den Laptop (dort läuft VibeVoice beim Fernsteuern des PCs): pushen und Tag `v0.1.12`
-  setzen → GitHub-Workflow baut die MSI.
+- Fabian testet v0.2.0 im Alltag: echtes Diktat, echte Maustaste, über Parsec.
+- Danach für den Laptop: pushen und Tag `v0.2.0` setzen → GitHub-Workflow baut die MSI.
+- Altes violettes Werbebild im README (`src/assets/promo-banner.png`) neu machen.
 
 **Entscheidungen:**
 - 24.09.2026: Linux-Support analysiert, aber von Fabian bewusst NICHT umgesetzt.

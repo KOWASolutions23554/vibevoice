@@ -95,8 +95,13 @@ fn save_config_cmd(
     set_record_hotkey(&config.hotkey);
     set_record_mouse_button(&config.mouse_button);
     state.audio.set_device(&config.microphone);
-    let _ = app.emit("language-changed", config.language.clone());
-    *state.config.lock().unwrap() = config;
+    let mut current = state.config.lock().unwrap();
+    let language_changed = current.language != config.language;
+    *current = config.clone();
+    drop(current);
+    if language_changed {
+        let _ = app.emit("language-changed", config.language);
+    }
     Ok(())
 }
 
@@ -111,7 +116,7 @@ fn mic_level() -> f32 {
 }
 
 #[tauri::command]
-async fn test_api_key(api_key: String) -> Result<(), String> {
+async fn test_api_key(api_key: String) -> Result<bool, String> {
     transcription::test_api_key(&api_key).await
 }
 
@@ -145,6 +150,7 @@ fn position_overlay(overlay: &WebviewWindow, app: &AppHandle) {
 
 fn show_settings(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
         let _ = app.emit("settings-shown", ());
@@ -193,6 +199,7 @@ fn toggle_language(app: &AppHandle) {
 fn emit_pipeline_error(app: &AppHandle, message: &str) {
     eprintln!("{message}");
     let _ = app.emit("pipeline-error", message.to_string());
+    show_overlay(app);
 }
 
 async fn process_recording(app: AppHandle) {
@@ -381,10 +388,22 @@ pub fn run() {
                 return;
             }
 
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.hide();
-                let _ = window.emit("settings-hidden", ());
+            match event {
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    let _ = window.emit("settings-hidden", ());
+                }
+                // The window has a fixed size, so this only means minimized or restored.
+                tauri::WindowEvent::Resized(_) => {
+                    let minimized = window.is_minimized().unwrap_or(false);
+                    if minimized {
+                        let _ = window.emit("settings-hidden", ());
+                    } else if window.is_visible().unwrap_or(false) {
+                        let _ = window.emit("settings-shown", ());
+                    }
+                }
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![

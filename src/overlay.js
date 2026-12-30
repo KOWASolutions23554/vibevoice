@@ -29,7 +29,6 @@ const meter = createMeter((height, level) => {
     heardSound = true;
   }
   const silent = !heardSound && now - startedAt > SILENCE_MS;
-  stage.classList.toggle("silent", silent);
   statusText.textContent = silent
     ? "Kein Ton. Ist das Mikrofon stumm?"
     : formatDuration(now - startedAt);
@@ -48,7 +47,7 @@ function renderMode() {
 }
 
 function showRecording(event) {
-  setStage("visible", event.payload?.locked ? "locked" : "recording");
+  setStage("visible", ...(event.payload.locked ? ["locked"] : []));
   startedAt = Date.now();
   heardSound = false;
   statusText.textContent = formatDuration(0);
@@ -63,7 +62,7 @@ function showLocked() {
 }
 
 function showTranscribing() {
-  setStage("visible", "transcribing");
+  setStage("visible");
   statusText.textContent = language === "de-en" ? "Übersetze" : "Schreibe";
   orb.setState("transcribing");
 }
@@ -73,12 +72,20 @@ function hideOverlay() {
   orb.stop();
 }
 
+// Used by messages that end on their own, so no empty window stays on screen.
+function hideAfter(ms) {
+  hideTimer = setTimeout(() => {
+    hideOverlay();
+    getCurrentWindow().hide();
+  }, ms);
+}
+
 function showError(message) {
   setStage("visible", "error");
   orb.setState("error");
   orb.start();
   statusText.textContent = message;
-  hideTimer = setTimeout(hideOverlay, ERROR_MS);
+  hideAfter(ERROR_MS);
 }
 
 // Confirmation flash after Ctrl+Alt. The overlay closes itself again so a mode
@@ -88,10 +95,7 @@ function showModeFlash() {
   orb.setState("idle");
   orb.start();
   statusText.textContent = modeLabel(language);
-  hideTimer = setTimeout(() => {
-    hideOverlay();
-    getCurrentWindow().hide();
-  }, MODE_FLASH_MS);
+  hideAfter(MODE_FLASH_MS);
 }
 
 listen("recording-start", showRecording);
@@ -99,10 +103,10 @@ listen("recording-locked", showLocked);
 listen("transcribing", showTranscribing);
 listen("overlay-hide", hideOverlay);
 listen("pipeline-error", (event) => {
-  showError(event.payload ?? "Etwas ist schiefgegangen.");
+  showError(event.payload);
 });
 listen("language-changed", (event) => {
-  language = event.payload ?? "auto";
+  language = event.payload;
   renderMode();
   // While recording or transcribing the pill already says what is going on,
   // so only the badge changes.

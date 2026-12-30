@@ -186,7 +186,7 @@ impl Recorder {
         let config = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             device.default_input_config()
         }))
-        .map_err(|_| "Failed to query microphone configuration".to_string())?
+        .map_err(|_| "Mikrofon antwortet nicht.".to_string())?
         .map_err(|e| e.to_string())?;
 
         self.sample_rate = config.sample_rate().0;
@@ -311,7 +311,7 @@ impl Recorder {
         let stream = match stream_res {
             Ok(Ok(s)) => s,
             Ok(Err(e)) => return Err(e.to_string()),
-            Err(_) => return Err("Microphone stream initialization failed".to_string()),
+            Err(_) => return Err("Mikrofon lässt sich nicht öffnen.".to_string()),
         };
 
         let play_res =
@@ -319,7 +319,7 @@ impl Recorder {
         match play_res {
             Ok(Ok(())) => {}
             Ok(Err(e)) => return Err(e.to_string()),
-            Err(_) => return Err("Failed to start microphone stream".to_string()),
+            Err(_) => return Err("Mikrofon lässt sich nicht starten.".to_string()),
         }
 
         self.device_name = dev_name;

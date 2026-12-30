@@ -1,8 +1,8 @@
 /* Shared by the main window and the overlay. */
 :root {
   color-scheme: light;
-  --forest: #0f5132;
-  --mint: #b7d9c1;
+  --forest-rgb: 15 81 50;
+  --forest: rgb(var(--forest-rgb));
   --ivory: #faf9f4;
   --ink: #15302a;
   --muted: #4f5d56;
@@ -29,6 +29,14 @@
   box-shadow:
     inset 0 1px 1px #fff,
     inset 0 -8px 16px -10px rgb(255 255 255 / 0.9),
-    0 0 0 0.5px rgb(15 81 50 / 0.14),
-    0 10px 28px -8px rgb(15 81 50 / 0.24);
+    0 0 0 0.5px rgb(var(--forest-rgb) / 0.14),
+    0 10px 28px -8px rgb(var(--forest-rgb) / 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
 }
