@@ -36,8 +36,7 @@
 
 **Nächster konkreter Schritt:**
 - Fabian testet v0.2.0 im Alltag: echtes Diktat, echte Maustaste, über Parsec.
-- Danach für den Laptop: pushen und Tag `v0.2.0` setzen → GitHub-Workflow baut die MSI.
-- Altes violettes Werbebild im README (`src/assets/promo-banner.png`) neu machen.
+- Auf dem Laptop v0.2.0 aus den GitHub-Releases installieren (Tag `v0.2.0` am 30.12. gesetzt).
 
 **Entscheidungen:**
 - 24.09.2026: Linux-Support analysiert, aber von Fabian bewusst NICHT umgesetzt.

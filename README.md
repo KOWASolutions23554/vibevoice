@@ -9,7 +9,7 @@ No modes. No context guessing. Just fast, accurate prompts.
 [![Vibe Voice — free voice-to-text for vibe coding on Windows](src/assets/promo-banner.png)](https://github.com/KOWASolutions23554/vibevoice/releases)
 
 ![Windows](https://img.shields.io/badge/platform-Windows_10%2F11-0078D4?logo=windows&logoColor=white)
-![Tauri 2](https://img.shields.io/badge/built_with-Tauri_2.0-7C3AED?logo=tauri&logoColor=white)
+![Tauri 2](https://img.shields.io/badge/built_with-Tauri_2.0-0F5132?logo=tauri&logoColor=white)
 ![Groq](https://img.shields.io/badge/powered_by-Groq_Whisper-F55036)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -221,7 +221,7 @@ If the audio stream dies mid-recording (device removed, sleep/resume), Vibe Voic
 | Frontend | Vanilla HTML / CSS / JS |
 | Audio capture | [cpal](https://crates.io/crates/cpal) + [hound](https://crates.io/crates/hound), 16 kHz mono WAV |
 | Transcription | [Groq Whisper](https://groq.com/) (whisper-large-v3-turbo) |
-| Translation | Groq (compound-mini) for the German → English mode |
+| Translation | Groq (openai/gpt-oss-20b) for the German → English mode |
 | Keyboard hook | Win32 `WH_KEYBOARD_LL` |
 | Text injection | Win32 `SendInput` / Clipboard |
 | DPI support | Per-monitor DPI aware v2 |

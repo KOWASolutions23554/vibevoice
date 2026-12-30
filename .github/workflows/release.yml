@@ -42,8 +42,8 @@ jobs:
 
             After installation:
             1. Open Vibe Voice from the Start menu (it runs in the system tray)
-            2. Right-click the tray icon → **Settings**
-            3. Paste your own [Groq API key](https://console.groq.com/keys)
+            2. Without a key, the window opens by itself. Later, click the tray icon
+            3. Paste your own [Groq API key](https://console.groq.com/keys) under **Einstellungen → Groq-Schlüssel**
             4. Hold `Ctrl+Win` and start talking
           releaseDraft: false
           prerelease: false
