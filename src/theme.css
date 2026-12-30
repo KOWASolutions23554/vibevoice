@@ -1,14 +1,35 @@
-/* Shared by the settings window and the overlay. The display is always dark,
-   the casing around it follows the Windows theme. */
+/* Shared by the settings window and the overlay. */
 :root {
-  --display: #1a1130;
-  --display-line: #3a2d5c;
-  --display-text: #f1ecff;
-  --display-muted: #a99cc9;
-  --trace: #b9a4ff;
-  --rec: #ff6a57;
-  --font-label: "Bahnschrift", "Segoe UI", sans-serif;
+  color-scheme: light;
+  --forest: #0f5132;
+  --mint: #b7d9c1;
+  --ivory: #faf9f4;
+  --stone: #d6d3c8;
+  --ink: #17302a;
+  --muted: #5f625a;
+  --clay: #9a3b26;
+  --font-serif: "Sitka Text", Georgia, serif;
   --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+/* The surface carries the state: ivory at rest, filled forest while listening. */
+.surface {
+  --state: var(--forest);
+  --soft: var(--muted);
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.recording .surface,
+.locked .surface {
+  --state: var(--mint);
+  --soft: var(--mint);
+  background: var(--forest);
+  color: var(--ivory);
+}
+
+.error .surface {
+  --state: var(--clay);
 }
 
 *,
@@ -16,6 +37,28 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
+}
+
+/* State light. An error differs in shape too, so it never looks like recording. */
+.lamp {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--state);
+  transition: background 0.15s;
+}
+
+.error .lamp {
+  width: 18px;
+  height: 18px;
+  color: var(--ivory);
+  font: 700 13px/18px var(--font-text);
+  text-align: center;
+}
+
+.error .lamp::before {
+  content: "!";
 }
 
 [hidden] {

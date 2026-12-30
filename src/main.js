@@ -16,6 +16,9 @@ const apiKeyInput = byId("api-key");
 const keyPanel = byId("key-panel");
 const keyDetails = byId("key-details");
 const keyState = byId("key-state");
+const keyError = byId("key-error");
+const testKeyButton = byId("test-api-key");
+const showKeyButton = byId("show-api-key");
 const otherLanguage = byId("other-language");
 const languageButtons = document.querySelectorAll("[data-language]");
 const hotkeySelect = byId("hotkey");
@@ -33,11 +36,13 @@ const STATES = {
   error: "Hat nicht geklappt",
 };
 const KEY_NAMES = { Ctrl: "Strg", Shift: "Umschalt" };
+const SAVE_HINT = saved.textContent;
 const MIC_HINT = "Sag kurz etwas: Bewegt sich die Linie, funktioniert dein Mikrofon.";
 
 let language = "auto";
 let transcript = "";
 let recordingSince = 0;
+let savedTimer = null;
 
 const trace = createTrace(byId("trace"), () => {
   if (recordingSince) {
@@ -47,7 +52,7 @@ const trace = createTrace(byId("trace"), () => {
 
 function setState(state) {
   const recording = state === "recording" || state === "locked";
-  display.dataset.state = state;
+  display.className = state;
   stateText.textContent = STATES[state];
   caps.classList.toggle("pressed", state === "recording");
   recordingSince = recording ? recordingSince || Date.now() : 0;
@@ -59,7 +64,7 @@ function setState(state) {
 
 function showReadout(message = transcript || MIC_HINT) {
   readout.textContent = message;
-  readout.title = message;
+  readout.scrollTop = 0;
   readout.classList.toggle("transcript", message === transcript);
   // Stays available after an error, so a failed paste never costs the text.
   copyButton.hidden = !transcript;
@@ -92,7 +97,7 @@ function renderCaps() {
     return element;
   };
   const keys = hotkeySelect.value.split("+").map((key) => cap(KEY_NAMES[key] ?? key));
-  caps.replaceChildren(...keys);
+  caps.replaceChildren(...keys.flatMap((key, i) => (i ? ["+", key] : [key])));
   if (mouseButtonSelect.value) {
     caps.append("oder", cap(mouseButtonSelect.value.replace("Mouse", "Maus ")));
   }
@@ -109,9 +114,10 @@ async function refreshMicrophones(selected) {
   microphoneSelect.value = selected;
 }
 
-function showSaved(message, isError = false) {
+function showSaved(message, state = "") {
+  clearTimeout(savedTimer);
   saved.textContent = message;
-  saved.classList.toggle("error", isError);
+  saved.className = `saved ${state}`;
 }
 
 async function save() {
@@ -127,17 +133,21 @@ async function save() {
 
   try {
     await invoke("save_config_cmd", { config });
-    showSaved("Gespeichert.");
+    showSaved("Gespeichert", "confirm");
+    savedTimer = setTimeout(() => showSaved(SAVE_HINT), 2000);
   } catch (error) {
-    showSaved(`Nicht gespeichert: ${error}`, true);
+    showSaved(`Nicht gespeichert: ${error}`, "error");
   }
 }
 
-function showKeyState(message, needsAction) {
+function showKeyState(message, error = "") {
+  const failed = error !== "";
   keyState.textContent = message;
-  keyState.classList.toggle("error", needsAction);
-  keyPanel.classList.toggle("needed", needsAction);
-  if (needsAction) {
+  keyState.classList.toggle("error", failed);
+  keyError.textContent = error;
+  apiKeyInput.setAttribute("aria-invalid", failed);
+  keyPanel.classList.toggle("needed", failed);
+  if (failed) {
     keyDetails.open = true;
   }
 }
@@ -145,16 +155,20 @@ function showKeyState(message, needsAction) {
 async function verifyApiKey() {
   const apiKey = apiKeyInput.value.trim();
   if (!apiKey) {
-    showKeyState("Fehlt noch", true);
+    showKeyState("Fehlt noch", "Ohne Schlüssel kann Vibe Voice nichts schreiben.");
+    apiKeyInput.focus();
     return;
   }
 
-  showKeyState("Wird geprüft", false);
+  showKeyState("Wird geprüft");
+  testKeyButton.disabled = true;
   try {
     await invoke("test_api_key", { apiKey });
-    showKeyState("Funktioniert", false);
+    showKeyState("Funktioniert");
   } catch (error) {
-    showKeyState(error, true);
+    showKeyState("Bitte prüfen", error);
+  } finally {
+    testKeyButton.disabled = false;
   }
 }
 
@@ -182,7 +196,13 @@ apiKeyInput.addEventListener("change", async () => {
   verifyApiKey();
 });
 
-byId("test-api-key").addEventListener("click", verifyApiKey);
+testKeyButton.addEventListener("click", verifyApiKey);
+
+showKeyButton.addEventListener("click", () => {
+  const show = apiKeyInput.type === "password";
+  apiKeyInput.type = show ? "text" : "password";
+  showKeyButton.textContent = show ? "Verbergen" : "Zeigen";
+});
 
 byId("get-api-key").addEventListener("click", () => {
   invoke("open_url", { url: "https://console.groq.com/keys" });

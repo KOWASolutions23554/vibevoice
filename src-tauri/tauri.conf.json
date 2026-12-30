@@ -12,6 +12,7 @@
       {
         "label": "main",
         "title": "Vibe Voice Tool",
+        "theme": "Light",
         "width": 440,
         "height": 750,
         "visible": false,

@@ -25,10 +25,12 @@
 
 **In Arbeit:**
 - Neues Design + UX (30.12., Version 0.2.0), gebaut und getestet, wartet auf Fabians Urteil:
-  „Diktiergerät“ mit dunklem Display, echter Stimmspur (`mic_level` in lib.rs, `src/trace.js`),
+  ruhige Palette nach Fabians Bildvorlage (Waldgrün/Mint/Elfenbein/Stein, Serifenschrift Sitka,
+  nur hell; Farben in `src/theme.css`), Display füllt sich beim Zuhören grün, echte Stimmspur (`mic_level` in lib.rs, `src/trace.js`),
   Tasten-Anzeige, letzter Text zum Kopieren (nur im Arbeitsspeicher), sofortiges Speichern,
-  alles auf Deutsch, hell/dunkel nach Windows. Linksklick aufs Tray-Symbol öffnet Einstellungen.
+  alles auf Deutsch. Linksklick aufs Tray-Symbol öffnet Einstellungen.
   Ohne Groq-Schlüssel öffnet sich das Fenster beim Start. Warnung bei stummem Mikrofon.
+  Logo/Tray-Symbol sind noch violett (Umfärben angeboten). MSI vor Installation neu bauen.
   Noch offen: /simplify, Installation, Test mit echter Stimme, Bild im README (promo-banner).
 
 **Nächster konkreter Schritt:**
@@ -54,3 +56,5 @@
 - Startet man eine selbst gebaute Exe mit `autostart: true`, zeigt der Autostart-Eintrag
   (HKCU\...\Run) danach auf diese Exe → hinterher auf "C:\Program Files\..." zurücksetzen.
 - Fabians USB-Mikrofon liefert bei Stille exakt 0 (eigene Rauschsperre). Eine flache Linie ist dann kein Fehler.
+- Live-Vorschau: `npm run dev -- --no-watch` mit eigenem APPDATA + WEBVIEW2_USER_DATA_FOLDER starten;
+  Änderungen in `src/` erscheinen sofort. Danach Autostart-Eintrag prüfen (siehe oben).

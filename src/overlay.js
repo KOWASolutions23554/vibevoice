@@ -44,7 +44,7 @@ function renderMode() {
 }
 
 function showRecording(event) {
-  setStage("visible", ...(event.payload?.locked ? ["locked"] : []));
+  setStage("visible", event.payload?.locked ? "locked" : "recording");
   startedAt = Date.now();
   heardSound = false;
   statusText.textContent = formatDuration(0);

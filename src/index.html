@@ -9,17 +9,21 @@
   </head>
   <body>
     <main class="device">
-      <section class="display" id="display" data-state="idle">
-        <header class="display-top">
-          <span class="lamp" aria-hidden="true"></span>
-          <h1 class="state" id="state" role="status">Bereit</h1>
-          <span class="timer" id="timer" hidden>0:00</span>
-          <span class="badge" id="mode-badge">AUTO</span>
-        </header>
-        <canvas class="trace" id="trace" aria-hidden="true"></canvas>
-        <div class="readout">
-          <p id="readout"></p>
-          <button id="copy" class="copy" type="button" hidden>Kopieren</button>
+      <h1 class="visually-hidden">Vibe Voice</h1>
+
+      <section class="idle" id="display">
+        <div class="display surface">
+          <header class="display-top">
+            <span class="lamp" aria-hidden="true"></span>
+            <p class="state" id="state" role="status">Bereit</p>
+            <span class="timer" id="timer" hidden>0:00</span>
+            <span class="badge" id="mode-badge">AUTO</span>
+          </header>
+          <canvas class="trace" id="trace" aria-hidden="true"></canvas>
+          <div class="readout">
+            <p id="readout" tabindex="0"></p>
+            <button id="copy" class="copy" type="button" hidden>Kopieren</button>
+          </div>
         </div>
       </section>
 
@@ -35,9 +39,11 @@
             <span class="key-state" id="key-state">Wird geprüft</span>
           </summary>
           <div class="key-form">
-            <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq-Schlüssel" autocomplete="off" spellcheck="false" />
+            <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq-Schlüssel" aria-describedby="key-error" autocomplete="off" spellcheck="false" />
+            <button id="show-api-key" type="button">Zeigen</button>
             <button id="test-api-key" type="button">Prüfen</button>
           </div>
+          <p class="key-error" id="key-error" role="alert"></p>
           <button id="get-api-key" class="link" type="button">Kostenlosen Schlüssel bei Groq holen</button>
         </details>
       </section>

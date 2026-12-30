@@ -14,17 +14,11 @@ body {
   opacity: 0;
   transform: translateY(6px);
   transition: opacity 0.14s ease, transform 0.14s ease;
-  --state: var(--rec);
 }
 
 .stage.visible {
   opacity: 1;
   transform: none;
-}
-
-.stage.transcribing,
-.stage.mode-flash {
-  --state: var(--trace);
 }
 
 .pill {
@@ -35,18 +29,8 @@ body {
   max-width: 324px;
   padding: 6px 15px;
   border-radius: 20px;
-  background: var(--display);
-  border: 1px solid var(--display-line);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
-  color: var(--display-text);
-}
-
-.lamp {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--state);
+  border: 1px solid rgb(23 48 42 / 0.25);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
 }
 
 .lock {
@@ -58,7 +42,7 @@ body {
 }
 
 .stage.locked .pill {
-  border-color: var(--state);
+  border-color: var(--mint);
 }
 
 .stage.locked .lock {
@@ -84,7 +68,7 @@ body {
 }
 
 .status {
-  font: 600 14px/1.25 var(--font-label);
+  font: 600 13.5px/1.25 var(--font-text);
   font-variant-numeric: tabular-nums;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -94,8 +78,8 @@ body {
 
 .mode {
   flex: none;
-  font: 600 12px/1 var(--font-label);
-  color: var(--display-muted);
+  font: 600 12px/1 var(--font-text);
+  color: var(--soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
