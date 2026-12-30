@@ -9,7 +9,10 @@ mod transcription;
 use audio::AudioHandle;
 use config::{load_config, save_config, AppConfig};
 use format::format_transcript;
-use hotkey::{set_record_hotkey, start_hotkey_listener, stop_hotkey_listener, HotkeyAction};
+use hotkey::{
+    set_record_hotkey, set_record_mouse_button, start_hotkey_listener, stop_hotkey_listener,
+    HotkeyAction,
+};
 use std::sync::{Arc, Mutex};
 use tauri::{
     menu::{Menu, MenuItem},
@@ -90,6 +93,7 @@ fn save_config_cmd(
     apply_autostart(&app, config.autostart)?;
     save_config(&config)?;
     set_record_hotkey(&config.hotkey);
+    set_record_mouse_button(&config.mouse_button);
     state.audio.set_device(&config.microphone);
     let _ = app.emit("language-changed", config.language.clone());
     *state.config.lock().unwrap() = config;
@@ -267,6 +271,7 @@ pub fn run() {
                 eprintln!("Failed to apply autostart setting: {error}");
             }
             set_record_hotkey(&startup_config.hotkey);
+            set_record_mouse_button(&startup_config.mouse_button);
 
             #[cfg(windows)]
             if let Some(main_win) = app.get_webview_window("main") {

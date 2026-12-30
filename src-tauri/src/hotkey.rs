@@ -1,6 +1,6 @@
 use crate::focus::capture_target_window;
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU16, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::OnceLock;
 use std::thread;
@@ -12,8 +12,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage,
-    UnhookWindowsHookEx, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WM_KEYDOWN,
-    WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    UnhookWindowsHookEx, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, WH_KEYBOARD_LL,
+    WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    XBUTTON1, XBUTTON2,
 };
 
 const STOP_DEBOUNCE_MS: u64 = 400;
@@ -35,6 +36,11 @@ static MOD_STATE: AtomicU8 = AtomicU8::new(0);
 static RECORD_MODS: AtomicU8 = AtomicU8::new(DEFAULT_RECORD_MODS);
 static LEFT_ALT_DOWN: AtomicBool = AtomicBool::new(false);
 static MODE_ARMED: AtomicBool = AtomicBool::new(false);
+
+// Side button (XBUTTON1/XBUTTON2) that records in addition to the key combo, and
+// the one currently held down. 0 means none.
+static RECORD_MOUSE_BUTTON: AtomicU16 = AtomicU16::new(0);
+static HELD_MOUSE_BUTTON: AtomicU16 = AtomicU16::new(0);
 
 static RECORDING: AtomicBool = AtomicBool::new(false);
 static LOCKED: AtomicBool = AtomicBool::new(false);
@@ -84,6 +90,20 @@ pub fn set_record_hotkey(record_combo: &str) {
     );
 }
 
+/// Turns a config string like "Mouse4" into the Win32 side button number.
+/// Anything else means that no mouse button records.
+fn parse_mouse_button(spec: &str) -> u16 {
+    match spec {
+        "Mouse4" => XBUTTON1,
+        "Mouse5" => XBUTTON2,
+        _ => 0,
+    }
+}
+
+pub fn set_record_mouse_button(spec: &str) {
+    RECORD_MOUSE_BUTTON.store(parse_mouse_button(spec), Ordering::SeqCst);
+}
+
 pub fn is_recording() -> bool {
     RECORDING.load(Ordering::SeqCst)
 }
@@ -106,6 +126,13 @@ pub fn start_hotkey_listener(app: AppHandle, tx: Sender<HotkeyAction>) {
             };
 
         HOOK_HANDLE.store(hook.0 as isize, Ordering::SeqCst);
+
+        // Windows removes this hook itself when the process ends.
+        if let Err(error) =
+            SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), HINSTANCE::default(), 0)
+        {
+            eprintln!("Failed to install mouse hook: {error}");
+        }
 
         let mut message = MSG::default();
         while GetMessageW(&mut message, None, 0, 0).as_bool() {
@@ -180,6 +207,32 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
     } else if is_key_down && MODE_ARMED.load(Ordering::SeqCst) {
         // Ctrl+Alt+<something> is somebody else's shortcut, not a mode switch.
         MODE_ARMED.store(false, Ordering::SeqCst);
+    }
+
+    CallNextHookEx(None, code, wparam, lparam)
+}
+
+unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    let message = wparam.0 as u32;
+    if code == HC_ACTION as i32 && (message == WM_XBUTTONDOWN || message == WM_XBUTTONUP) {
+        let mouse = *(lparam.0 as *const MSLLHOOKSTRUCT);
+        let button = (mouse.mouseData >> 16) as u16;
+
+        // Both events are swallowed, otherwise the browser would also navigate
+        // back or forward.
+        if message == WM_XBUTTONDOWN {
+            if button == RECORD_MOUSE_BUTTON.load(Ordering::SeqCst) {
+                // Same rule as for keys: other input in between cancels the mode toggle.
+                MODE_ARMED.store(false, Ordering::SeqCst);
+                HELD_MOUSE_BUTTON.store(button, Ordering::SeqCst);
+                press_record_trigger();
+                return LRESULT(1);
+            }
+        } else if button == HELD_MOUSE_BUTTON.load(Ordering::SeqCst) {
+            HELD_MOUSE_BUTTON.store(0, Ordering::SeqCst);
+            try_stop_recording();
+            return LRESULT(1);
+        }
     }
 
     CallNextHookEx(None, code, wparam, lparam)
@@ -278,10 +331,12 @@ fn record_combo_held() -> bool {
 }
 
 fn try_start_recording() {
-    if !record_combo_held() {
-        return;
+    if record_combo_held() {
+        press_record_trigger();
     }
+}
 
+fn press_record_trigger() {
     cancel_pending_stop();
 
     if LOCKED.load(Ordering::SeqCst) {
@@ -309,7 +364,7 @@ fn try_stop_recording() {
         return;
     }
 
-    if record_combo_held() {
+    if record_combo_held() || HELD_MOUSE_BUTTON.load(Ordering::SeqCst) != 0 {
         return;
     }
 
@@ -330,6 +385,13 @@ mod tests {
         assert_eq!(parse_modifiers("Ctrl+Win", 0), MOD_CTRL | MOD_WIN);
         assert_eq!(parse_modifiers("alt + shift", 0), MOD_ALT | MOD_SHIFT);
         assert_eq!(parse_modifiers("Ctrl", 0), MOD_CTRL);
+    }
+
+    #[test]
+    fn parses_mouse_buttons() {
+        assert_eq!(parse_mouse_button("Mouse4"), XBUTTON1);
+        assert_eq!(parse_mouse_button("Mouse5"), XBUTTON2);
+        assert_eq!(parse_mouse_button(""), 0);
     }
 
     #[test]

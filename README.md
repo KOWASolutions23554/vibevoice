@@ -40,6 +40,7 @@ It is intentionally simple: **speech in, prompt out**.
 | **🌍** | **Auto language** | Whisper auto-detects your spoken language — or pin one manually |
 | **🔀** | **Mode toggle** | Tap `Ctrl+Alt` to flip between German and German → English, from any app |
 | **⌨** | **Custom record key** | Pick your push-to-talk combo in settings (Ctrl+Win, Ctrl+Shift, Alt+Win, Shift+Win) |
+| **🖱** | **Mouse button** | Optionally record with mouse button 4 or 5, in addition to the key combo |
 | **🎤** | **Microphone picker** | Follow the active Windows mic automatically, or lock a specific device |
 | **🎯** | **Prompt-first** | Optimized for AI-agent instructions instead of brittle app detection |
 | **🧹** | **Hallucination filter** | Silent tails are trimmed and phantom transcriptions filtered out |
@@ -164,6 +165,10 @@ Locked mode shows a `🔒 Locked` indicator in the overlay so you know it's runn
 The record combo is configurable in settings — `Ctrl+Win` (default), `Ctrl+Shift`, `Alt+Win`
 or `Shift+Win`.
 
+You can also pick mouse button 4 or 5 under **Maustaste**. It behaves exactly like the key combo
+(hold, double-click to lock) and works alongside it. While selected, that button no longer
+navigates back/forward in other apps.
+
 ---
 
 ## Language modes
@@ -259,6 +264,7 @@ Settings are stored in `%APPDATA%\vibe-voice-tool\config.json` — never in the 
   "api_key": "gsk_...",
   "language": "auto",
   "hotkey": "Ctrl+Win",
+  "mouse_button": "",
   "autostart": false,
   "microphone": "default"
 }

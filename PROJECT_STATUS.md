@@ -1,8 +1,13 @@
 # Projektstatus – Vibe Voice Tool
 
-## Stand: 02.10.2026
+## Stand: 30.12.2026
 
 **Fertig:**
+- Maustaste 4 / 5 als zusätzlicher Aufnahme-Auslöser (30.12., Version 0.1.12): Auswahl
+  „Maustaste (zusätzlich)“ im Einstellungsfenster (`config.mouse_button`, Standard: Aus).
+  Halten = aufnehmen, Doppelklick = Dauerbetrieb, Tastenkombination geht weiter. Die gewählte
+  Taste wird verschluckt (kein „Zurück“/„Vor“ im Browser). Umsetzung: `mouse_proc` in hotkey.rs.
+  Tests 19/19 grün, Live-Test mit simulierten Maustasten bestanden. Noch NICHT installiert.
 - Remote-Modus für Parsec (02.10., Version 0.1.11): neuer Schalter „Remote-Modus (Parsec)“
   im Einstellungsfenster (`config.remote_typing`). Ist er an, wird der Text nicht über die
   Zwischenablage eingefügt, sondern als echte Tastendrücke (Scancodes, passend zum
@@ -22,9 +27,10 @@
 - Nichts.
 
 **Nächster konkreter Schritt:**
-- Nichts offen. Remote-Modus (v0.1.11) am 02.10. von Fabian über Parsec erfolgreich getestet
-  (VibeVoice läuft dabei auf dem LAPTOP, gesteuert wird der PC). Updates für den Laptop
-  kommen über GitHub-Releases (Tag `v*` pushen → Workflow baut MSI).
+- v0.1.12 installieren (MSI liegt in src-tauri/target/release/bundle/msi, braucht Adminrechte),
+  in den Einstellungen die Maustaste wählen und mit echter Maus testen, auch über Parsec.
+- Für den Laptop (dort läuft VibeVoice beim Fernsteuern des PCs): pushen und Tag `v0.1.12`
+  setzen → GitHub-Workflow baut die MSI.
 
 **Entscheidungen:**
 - 24.09.2026: Linux-Support analysiert, aber von Fabian bewusst NICHT umgesetzt.
@@ -39,3 +45,5 @@
 - Windows Installer-Cache war beschädigt (fehlende LocalPackage) — Deinstallation per
   msiexec schlug mit 1603 fehl. Lösung: manuelle Bereinigung (Programmordner + Registry)
   in einer erhöhten PowerShell, danach normale MSI-Installation.
+- Startet man eine selbst gebaute Exe mit `autostart: true`, zeigt der Autostart-Eintrag
+  (HKCU\...\Run) danach auf diese Exe → hinterher auf "C:\Program Files\..." zurücksetzen.

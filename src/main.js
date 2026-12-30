@@ -6,6 +6,7 @@ const apiKeyInput = document.getElementById("api-key");
 const languageSelect = document.getElementById("language");
 const languageHint = document.getElementById("language-hint");
 const hotkeySelect = document.getElementById("hotkey");
+const mouseButtonSelect = document.getElementById("mouse-button");
 const microphoneSelect = document.getElementById("microphone");
 const microphoneHint = document.getElementById("microphone-hint");
 const autostartInput = document.getElementById("autostart");
@@ -95,6 +96,7 @@ async function refreshMicrophones(currentSelection = "default") {
 function populateForm(config) {
   apiKeyInput.value = config.api_key ?? "";
   hotkeySelect.value = config.hotkey ?? "Ctrl+Win";
+  mouseButtonSelect.value = config.mouse_button ?? "";
   autostartInput.checked = Boolean(config.autostart);
   remoteTypingInput.checked = Boolean(config.remote_typing);
   renderLanguage(config.language ?? "auto");
@@ -146,6 +148,7 @@ saveButton.addEventListener("click", async () => {
     api_key: apiKeyInput.value.trim(),
     language: languageSelect.value,
     hotkey: hotkeySelect.value,
+    mouse_button: mouseButtonSelect.value,
     autostart: autostartInput.checked,
     microphone: microphoneSelect.value,
     remote_typing: remoteTypingInput.checked,

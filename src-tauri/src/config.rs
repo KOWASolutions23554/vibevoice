@@ -8,6 +8,8 @@ pub struct AppConfig {
     pub language: String,
     pub hotkey: String,
     #[serde(default)]
+    pub mouse_button: String,
+    #[serde(default)]
     pub autostart: bool,
     #[serde(default = "default_microphone")]
     pub microphone: String,
@@ -25,6 +27,7 @@ impl Default for AppConfig {
             api_key: String::new(),
             language: "auto".to_string(),
             hotkey: "Ctrl+Win".to_string(),
+            mouse_button: String::new(),
             autostart: false,
             microphone: "default".to_string(),
             remote_typing: false,
