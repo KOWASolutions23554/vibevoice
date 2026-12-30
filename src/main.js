@@ -1,6 +1,7 @@
+import { german, t } from "./i18n.js";
 import { applyLens } from "./lens.js";
 import { createMeter, formatDuration } from "./mic.js";
-import { modeLabel } from "./modes.js";
+import { MODES, isTranslation, modeBadge, modeLabel } from "./modes.js";
 import { createOrb } from "./orb.js";
 
 const { invoke } = window.__TAURI__.core;
@@ -23,7 +24,7 @@ const keyError = byId("key-error");
 const testKeyButton = byId("test-api-key");
 const showKeyButton = byId("show-api-key");
 const otherLanguage = byId("other-language");
-const languageButtons = document.querySelectorAll("[data-language]");
+const languageButtons = byId("segments").querySelectorAll("button");
 const hotkeySelect = byId("hotkey");
 const mouseButtonSelect = byId("mouse-button");
 const microphoneSelect = byId("microphone");
@@ -32,14 +33,19 @@ const remoteTypingInput = byId("remote-typing");
 const saved = byId("saved");
 
 const STATES = {
-  idle: "Bereit",
-  recording: "Ich höre zu",
-  locked: "Freihändig",
-  transcribing: "Ich schreibe",
-  error: "Hat nicht geklappt",
+  idle: t("Bereit", "Ready"),
+  recording: t("Ich höre zu", "Listening"),
+  locked: t("Freihändig", "Hands-free"),
+  transcribing: t("Ich schreibe", "Writing"),
+  error: t("Hat nicht geklappt", "That did not work"),
 };
-const KEY_NAMES = { Ctrl: "Strg", Shift: "Umschalt" };
-const MIC_HINT = "Sag kurz etwas. Schlägt die Flüssigkeit Wellen, funktioniert dein Mikrofon.";
+const KEY_NAMES = german ? { Ctrl: "Strg", Shift: "Umschalt" } : {};
+const MIC_HINT = t(
+  "Sag kurz etwas. Schlägt die Flüssigkeit Wellen, funktioniert dein Mikrofon.",
+  "Say something. If the liquid makes waves, your microphone works.",
+);
+// The two modes with a button of their own; the rest is in the list.
+const MAIN_MODES = german ? ["de", "de-en"] : ["auto", "auto-en"];
 
 let language = "auto";
 let transcript = "";
@@ -77,7 +83,7 @@ function showReadout(message = transcript || MIC_HINT) {
 
 function showLocked() {
   setState("locked");
-  showReadout("Nochmal drücken beendet die Aufnahme.");
+  showReadout(t("Nochmal drücken beendet die Aufnahme.", "Press again to stop recording."));
 }
 
 function moveLens() {
@@ -105,7 +111,14 @@ function renderLanguage(value) {
     button.setAttribute("aria-pressed", active);
     isButton ||= active;
   }
-  otherLanguage.value = isButton ? "" : value;
+  // The first entry is what the closed list shows. "Ukrainian → English" would
+  // not fit there, so it says "UK→EN" instead.
+  otherLanguage.value = "";
+  otherLanguage.options[0].textContent = isButton
+    ? t("Andere", "Other")
+    : isTranslation(value)
+      ? modeBadge(value)
+      : modeLabel(value);
   otherLanguage.classList.toggle("active", !isButton);
   moveLens();
 }
@@ -120,16 +133,16 @@ function renderCaps() {
   const keys = hotkeySelect.value.split("+").map((key) => cap(KEY_NAMES[key] ?? key));
   caps.replaceChildren(...keys.flatMap((key, i) => (i ? ["+", key] : [key])));
   if (mouseButtonSelect.value) {
-    caps.append("oder", cap(mouseButtonSelect.value.replace("Mouse", "Maus ")));
+    caps.append(t("oder", "or"), cap(mouseButtonSelect.value.replace("Mouse", t("Maus ", "Mouse "))));
   }
 }
 
 async function refreshMicrophones(selected) {
   const devices = await invoke("list_microphones");
-  const options = [new Option("Windows-Standard", "default")];
+  const options = [new Option(t("Windows-Standard", "Windows default"), "default")];
   options.push(...devices.map((device) => new Option(device, device)));
   if (selected !== "default" && !devices.includes(selected)) {
-    options.push(new Option(`${selected} (getrennt)`, selected));
+    options.push(new Option(`${selected} (${t("getrennt", "disconnected")})`, selected));
   }
   microphoneSelect.replaceChildren(...options);
   microphoneSelect.value = selected;
@@ -154,10 +167,10 @@ async function save() {
 
   try {
     await invoke("save_config_cmd", { config });
-    showSaved("✓ Gespeichert");
+    showSaved(t("✓ Gespeichert", "✓ Saved"));
     savedTimer = setTimeout(() => showSaved(""), 2000);
   } catch (error) {
-    showSaved(`Nicht gespeichert: ${error}`, "error");
+    showSaved(`${t("Nicht gespeichert", "Not saved")}: ${error}`, "error");
   }
 }
 
@@ -176,31 +189,37 @@ function showKeyState(message, error = "", rejected = false) {
 async function verifyApiKey() {
   const apiKey = apiKeyInput.value.trim();
   if (!apiKey) {
-    showKeyState("Fehlt noch", "Ohne Schlüssel kann Vibe Voice nichts schreiben.", true);
+    showKeyState(
+      t("Fehlt noch", "Missing"),
+      t("Ohne Schlüssel kann Vibe Voice nichts schreiben.", "Vibe Voice needs a key to write anything."),
+      true,
+    );
     apiKeyInput.focus();
     return;
   }
 
-  showKeyState("Wird geprüft");
+  showKeyState(t("Wird geprüft", "Checking"));
   testKeyButton.disabled = true;
   try {
     if (await invoke("test_api_key", { apiKey })) {
-      showKeyState("Funktioniert");
+      showKeyState(t("Funktioniert", "Works"));
     } else {
-      showKeyState("Bitte prüfen", "Groq kennt diesen Schlüssel nicht.", true);
+      showKeyState(t("Bitte prüfen", "Please check"), t("Groq kennt diesen Schlüssel nicht.", "Groq does not know this key."), true);
     }
   } catch (error) {
-    showKeyState("Nicht geprüft", error);
+    showKeyState(t("Nicht geprüft", "Not checked"), error);
   } finally {
     testKeyButton.disabled = false;
   }
 }
 
-for (const element of document.querySelectorAll("[data-language], #other-language option[value]:not([hidden])")) {
-  element.textContent = modeLabel(element.dataset.language ?? element.value);
-}
+otherLanguage.append(
+  ...MODES.filter((mode) => !MAIN_MODES.includes(mode)).map((mode) => new Option(modeLabel(mode), mode)),
+);
 
-for (const button of languageButtons) {
+for (const [i, button] of languageButtons.entries()) {
+  button.dataset.language = MAIN_MODES[i];
+  button.textContent = modeLabel(MAIN_MODES[i]);
   button.addEventListener("click", () => {
     renderLanguage(button.dataset.language);
     save();
@@ -229,7 +248,7 @@ testKeyButton.addEventListener("click", verifyApiKey);
 showKeyButton.addEventListener("click", () => {
   const show = apiKeyInput.type === "password";
   apiKeyInput.type = show ? "text" : "password";
-  showKeyButton.textContent = show ? "Verbergen" : "Zeigen";
+  showKeyButton.textContent = show ? t("Verbergen", "Hide") : t("Zeigen", "Show");
 });
 
 byId("get-api-key").addEventListener("click", () => {
@@ -238,8 +257,8 @@ byId("get-api-key").addEventListener("click", () => {
 
 copyButton.addEventListener("click", async () => {
   await navigator.clipboard.writeText(transcript);
-  copyButton.textContent = "Kopiert";
-  setTimeout(() => (copyButton.textContent = "Text kopieren"), 1600);
+  copyButton.textContent = t("Kopiert", "Copied");
+  setTimeout(() => (copyButton.textContent = t("Text kopieren", "Copy text")), 1600);
 });
 
 byId("open-settings").addEventListener("click", () => openSettings(true));
@@ -260,7 +279,7 @@ listen("recording-start", (event) => {
     showLocked();
   } else {
     setState("recording");
-    showReadout("Loslassen, dann wird der Text eingefügt.");
+    showReadout(t("Loslassen, dann wird der Text eingefügt.", "Let go and the text is typed for you."));
   }
 });
 listen("recording-locked", showLocked);
@@ -303,6 +322,7 @@ hotkeySelect.value = config.hotkey;
 mouseButtonSelect.value = config.mouse_button;
 autostartInput.checked = config.autostart;
 remoteTypingInput.checked = config.remote_typing;
+setState("idle");
 renderLanguage(config.language);
 renderCaps();
 showReadout();

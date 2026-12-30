@@ -3,6 +3,13 @@
 ## Stand: 30.12.2026
 
 **Fertig:**
+- Version 0.3.0 für den internationalen Start (30.12.): Oberfläche Deutsch auf deutschem Windows, sonst
+  Englisch (`i18n.rs`, `src/i18n.js`, `data-de` im HTML; `VIBE_VOICE_LANG=en|de` erzwingt eine Sprache).
+  Übersetzung ins Englische aus jeder Sprache (Modus `<sprache>-en`, auch `auto-en`), live mit Groq getestet.
+  Strg+Alt schaltet die Übersetzung der aktuellen Sprache an/aus. Diktate bleiben aus Win+V-Verlauf und
+  Cloud-Zwischenablage heraus. Alle Bausteine aktualisiert (nur kompatible Versionen), Dependabot monatlich.
+  GitHub: neue README mit Demo-GIF (`docs/`), Tests bei jedem Push, Vorlagen, Diskussionen, Suchbegriffe.
+  Release bleibt Entwurf, bis `Vibe-Voice-Setup.msi` (fester Download-Name) hochgeladen ist.
 - Komplett neues Design „Glas“ (30.12., Version 0.2.0), von Fabian abgenommen, am 30.12. auf dem PC installiert:
   Glaskugel mit grüner Flüssigkeit (`src/orb.js`, WebGL), die sich mit dem echten Mikrofonpegel
   bewegt (`src/mic.js`, `mic_level` in lib.rs). Fenster ohne Windows-Rahmen, Desktop scheint
@@ -35,8 +42,10 @@
 - Nichts.
 
 **Nächster konkreter Schritt:**
-- Fabian testet v0.2.0 im Alltag: echtes Diktat, echte Maustaste, über Parsec.
-- Auf dem Laptop v0.2.0 aus den GitHub-Releases installieren (Tag `v0.2.0` am 30.12. gesetzt).
+- Fabian: v0.3.0 auf PC und Laptop installieren, echtes Diktat testen (auch Maustaste und Parsec).
+- Fabian: Vorschaubild `launch/social-preview.png` bei GitHub unter Settings → Social preview hochladen.
+- Beiträge aus `launch/BEITRAEGE.md` posten (Ordner liegt nur lokal, nicht in Git).
+- Danach sinnvoll: Installer signieren (Windows-Warnung), Aufnahme in winget.
 
 **Entscheidungen:**
 - 24.09.2026: Linux-Support analysiert, aber von Fabian bewusst NICHT umgesetzt.

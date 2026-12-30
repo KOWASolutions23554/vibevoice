@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::hotkey::now_ms;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{SampleFormat, StreamConfig};
@@ -171,7 +172,11 @@ impl Recorder {
             return Ok(first);
         }
 
-        Err("Kein Mikrofon gefunden. Bitte eins anschließen.".to_string())
+        Err(tr(
+            "Kein Mikrofon gefunden. Bitte eins anschließen.",
+            "No microphone found. Please connect one.",
+        )
+        .to_string())
     }
 
     fn prepare_stream(&mut self) -> Result<(), String> {
@@ -186,7 +191,7 @@ impl Recorder {
         let config = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             device.default_input_config()
         }))
-        .map_err(|_| "Mikrofon antwortet nicht.".to_string())?
+        .map_err(|_| tr("Mikrofon antwortet nicht.", "Microphone not responding.").to_string())?
         .map_err(|e| e.to_string())?;
 
         self.sample_rate = config.sample_rate().0;
@@ -311,7 +316,7 @@ impl Recorder {
         let stream = match stream_res {
             Ok(Ok(s)) => s,
             Ok(Err(e)) => return Err(e.to_string()),
-            Err(_) => return Err("Mikrofon lässt sich nicht öffnen.".to_string()),
+            Err(_) => return Err(tr("Mikrofon lässt sich nicht öffnen.", "Cannot open the microphone.").to_string()),
         };
 
         let play_res =
@@ -319,7 +324,7 @@ impl Recorder {
         match play_res {
             Ok(Ok(())) => {}
             Ok(Err(e)) => return Err(e.to_string()),
-            Err(_) => return Err("Mikrofon lässt sich nicht starten.".to_string()),
+            Err(_) => return Err(tr("Mikrofon lässt sich nicht starten.", "Cannot start the microphone.").to_string()),
         }
 
         self.device_name = dev_name;
@@ -419,7 +424,11 @@ impl Recorder {
         }
 
         if stream_had_issues {
-            return Err("Mikrofon war kurz weg. Bitte nochmal sprechen.".to_string());
+            return Err(tr(
+                "Mikrofon war kurz weg. Bitte nochmal sprechen.",
+                "Microphone dropped out. Please say it again.",
+            )
+            .to_string());
         }
 
         Ok(result)

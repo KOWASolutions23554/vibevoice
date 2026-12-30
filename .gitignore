@@ -13,3 +13,6 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Launch material for social media, not part of the project
+launch/

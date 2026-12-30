@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,10 +13,10 @@
     <header class="titlebar" data-tauri-drag-region>
       <img src="assets/logo.svg" alt="" width="20" height="20" />
       <h1>Vibe Voice</h1>
-      <button id="minimize" type="button" aria-label="Minimieren">
+      <button id="minimize" type="button" aria-label="Minimize" data-de-label="Minimieren">
         <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
       </button>
-      <button id="close" type="button" aria-label="Schließen">
+      <button id="close" type="button" aria-label="Close" data-de-label="Schließen">
         <svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
       </button>
     </header>
@@ -27,94 +27,88 @@
       </div>
 
       <div class="status">
-        <p class="state" id="state" role="status">Bereit</p>
+        <p class="state" id="state" role="status"></p>
         <span class="timer" id="timer" hidden>0:00</span>
       </div>
       <div class="readout">
         <p id="readout" tabindex="0"></p>
-        <button id="copy" class="glass chip" type="button" hidden>Text kopieren</button>
+        <button id="copy" class="glass chip" type="button" hidden data-de="Text kopieren">Copy text</button>
       </div>
 
-      <section class="keys" aria-label="Aufnahme starten">
+      <section class="keys" aria-label="Start recording" data-de-label="Aufnahme starten">
         <div class="caps" id="caps"></div>
-        <p>Halten und sprechen, zweimal drücken für freihändig</p>
+        <p data-de="Halten und sprechen, zweimal drücken für freihändig">Hold and speak, double-tap for hands-free</p>
       </section>
 
-      <section class="segments glass" id="segments" aria-label="Sprache">
-        <button type="button" data-language="de"></button>
-        <button type="button" data-language="de-en"></button>
-        <select id="other-language" aria-label="Andere Sprache">
-          <option value="" hidden>Andere</option>
-          <option value="auto"></option>
-          <option value="en"></option>
-          <option value="uk"></option>
-          <option value="fr"></option>
-          <option value="es"></option>
-          <option value="it"></option>
+      <section class="segments glass" id="segments" aria-label="Language" data-de-label="Sprache">
+        <button type="button"></button>
+        <button type="button"></button>
+        <select id="other-language" aria-label="Other language" data-de-label="Andere Sprache">
+          <option value="" hidden></option>
         </select>
         <span class="lens" id="lens" aria-hidden="true"></span>
       </section>
 
-      <button id="open-settings" class="glass settings-button" type="button">Einstellungen</button>
+      <button id="open-settings" class="glass settings-button" type="button" data-de="Einstellungen">Settings</button>
     </main>
 
     <section class="sheet" id="sheet" aria-labelledby="sheet-title" inert>
       <header class="sheet-top">
-        <h2 id="sheet-title">Einstellungen</h2>
+        <h2 id="sheet-title" data-de="Einstellungen">Settings</h2>
         <span class="saved" id="saved" role="status"></span>
-        <button id="close-settings" class="glass chip" type="button">Fertig</button>
+        <button id="close-settings" class="glass chip" type="button" data-de="Fertig">Done</button>
       </header>
 
       <div class="group">
         <div class="row">
-          <label for="microphone">Mikrofon</label>
+          <label for="microphone" data-de="Mikrofon">Microphone</label>
           <select id="microphone"></select>
         </div>
         <div class="row">
-          <label for="hotkey">Tasten</label>
+          <label for="hotkey" data-de="Tasten">Keys</label>
           <select id="hotkey">
-            <option value="Ctrl+Win">Strg + Win</option>
-            <option value="Ctrl+Shift">Strg + Umschalt</option>
+            <option value="Ctrl+Win" data-de="Strg + Win">Ctrl + Win</option>
+            <option value="Ctrl+Shift" data-de="Strg + Umschalt">Ctrl + Shift</option>
             <option value="Alt+Win">Alt + Win</option>
-            <option value="Shift+Win">Umschalt + Win</option>
+            <option value="Shift+Win" data-de="Umschalt + Win">Shift + Win</option>
           </select>
         </div>
         <div class="row">
-          <label for="mouse-button">Maustaste<small>Ersetzt Zurück oder Vor</small></label>
+          <label for="mouse-button"><span data-de="Maustaste">Mouse button</span><small data-de="Ersetzt Zurück oder Vor">Replaces Back or Forward</small></label>
           <select id="mouse-button">
-            <option value="">Aus</option>
-            <option value="Mouse4">Maustaste 4 (Zurück)</option>
-            <option value="Mouse5">Maustaste 5 (Vor)</option>
+            <option value="" data-de="Aus">Off</option>
+            <option value="Mouse4" data-de="Maustaste 4 (Zurück)">Button 4 (Back)</option>
+            <option value="Mouse5" data-de="Maustaste 5 (Vor)">Button 5 (Forward)</option>
           </select>
         </div>
       </div>
 
       <div class="group">
         <label class="row">
-          <span>Remote-Modus<small>Damit der Text auch über Parsec ankommt</small></span>
+          <span><span data-de="Remote-Modus">Remote mode</span><small data-de="Damit der Text auch über Parsec ankommt">Makes typing work through Parsec</small></span>
           <input id="remote-typing" class="switch" type="checkbox" role="switch" />
         </label>
         <label class="row">
-          <span>Mit Windows starten</span>
+          <span data-de="Mit Windows starten">Start with Windows</span>
           <input id="autostart" class="switch" type="checkbox" role="switch" />
         </label>
       </div>
 
       <details class="group" id="key-details">
         <summary>
-          <span>Groq-Schlüssel</span>
-          <span class="key-state" id="key-state">Wird geprüft</span>
+          <span data-de="Groq-Schlüssel">Groq key</span>
+          <span class="key-state" id="key-state"></span>
         </summary>
         <div class="key-form">
-          <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq-Schlüssel" aria-describedby="key-error" autocomplete="off" spellcheck="false" />
-          <button id="show-api-key" type="button">Zeigen</button>
-          <button id="test-api-key" type="button">Prüfen</button>
+          <input id="api-key" type="password" placeholder="gsk_…" aria-label="Groq key" data-de-label="Groq-Schlüssel" aria-describedby="key-error" autocomplete="off" spellcheck="false" />
+          <button id="show-api-key" type="button" data-de="Zeigen">Show</button>
+          <button id="test-api-key" type="button" data-de="Prüfen">Check</button>
         </div>
         <p class="key-error" id="key-error" role="alert"></p>
-        <button id="get-api-key" class="link" type="button">Kostenlosen Schlüssel bei Groq holen</button>
+        <button id="get-api-key" class="link" type="button" data-de="Kostenlosen Schlüssel bei Groq holen">Get a free key from Groq</button>
       </details>
 
-      <p class="note"><kbd>Strg</kbd> + <kbd>Alt</kbd> wechselt überall zwischen Deutsch und Deutsch → Englisch.</p>
+      <p class="note"><kbd data-de="Strg">Ctrl</kbd> + <kbd>Alt</kbd> <span data-de="schaltet überall die Übersetzung ins Englische ein und aus.">turns translation to English on and off, in any app.</span></p>
     </section>
 
     <script type="module" src="main.js"></script>

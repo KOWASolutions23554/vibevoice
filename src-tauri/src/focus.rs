@@ -85,7 +85,11 @@ pub fn prepare_target_for_input() -> Result<InjectMethod, String> {
 
         let _ = ShowWindow(target, SW_SHOW);
         if !set_foreground_window(target) {
-            return Err("Das Zielfenster ließ sich nicht aktivieren.".to_string());
+            return Err(crate::i18n::tr(
+                "Das Zielfenster ließ sich nicht aktivieren.",
+                "Could not switch to the target window.",
+            )
+            .to_string());
         }
     }
 

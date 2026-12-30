@@ -4,6 +4,7 @@ mod config;
 mod focus;
 mod format;
 mod hotkey;
+mod i18n;
 mod transcription;
 
 use audio::AudioHandle;
@@ -13,6 +14,7 @@ use hotkey::{
     set_record_hotkey, set_record_mouse_button, start_hotkey_listener, stop_hotkey_listener,
     HotkeyAction,
 };
+use i18n::tr;
 use std::sync::{Arc, Mutex};
 use tauri::{
     menu::{Menu, MenuItem},
@@ -111,6 +113,11 @@ fn list_microphones(state: State<'_, AppState>) -> Vec<String> {
 }
 
 #[tauri::command]
+fn is_german() -> bool {
+    i18n::is_german()
+}
+
+#[tauri::command]
 fn mic_level() -> f32 {
     audio::current_level()
 }
@@ -171,18 +178,14 @@ fn hide_overlay(app: &AppHandle) {
     }
 }
 
-// Ctrl+Alt flips between speaking German and having it translated to English.
+// Ctrl+Alt flips between plain dictation and having it translated to English.
 // The overlay doubles as the confirmation, so the new mode is visible without
 // opening settings.
 fn toggle_language(app: &AppHandle) {
     let language = {
         let state = app.state::<AppState>();
         let mut config = state.config.lock().unwrap();
-        config.language = if transcription::is_translate_language(&config.language) {
-            "de".to_string()
-        } else {
-            "de-en".to_string()
-        };
+        config.language = transcription::toggle_translation(&config.language);
         if let Err(error) = save_config(&config) {
             eprintln!("Failed to save language: {error}");
         }
@@ -217,7 +220,10 @@ async fn process_recording(app: AppHandle) {
     if !recording.has_speech() {
         emit_pipeline_error(
             &app,
-            "Nichts gehört. Taste länger halten und näher ans Mikrofon.",
+            tr(
+                "Nichts gehört. Taste länger halten und näher ans Mikrofon.",
+                "Heard nothing. Hold the key longer, closer to the mic.",
+            ),
         );
         return;
     }
@@ -228,14 +234,19 @@ async fn process_recording(app: AppHandle) {
 
     let config = app.state::<AppState>().config.lock().unwrap().clone();
     if config.api_key.is_empty() {
-        emit_pipeline_error(&app, "Groq-Schlüssel fehlt. Bitte in den Einstellungen eintragen.");
+        emit_pipeline_error(
+            &app,
+            tr(
+                "Groq-Schlüssel fehlt. Bitte in den Einstellungen eintragen.",
+                "Groq key missing. Please add it in the settings.",
+            ),
+        );
         return;
     }
 
-    let transcription_result = if transcription::is_translate_language(&config.language) {
-        transcription::translate(wav_data, &config.api_key).await
-    } else {
-        transcription::transcribe(wav_data, &config.language, &config.api_key).await
+    let transcription_result = match transcription::translate_source(&config.language) {
+        Some(source) => transcription::translate(wav_data, &source, &config.api_key).await,
+        None => transcription::transcribe(wav_data, &config.language, &config.api_key).await,
     };
 
     match transcription_result {
@@ -247,21 +258,25 @@ async fn process_recording(app: AppHandle) {
 
                 let text_to_insert = text;
                 let remote_typing = config.remote_typing;
+                let paste_failed = tr("Einfügen fehlgeschlagen", "Could not insert the text");
                 let (tx, rx) = std::sync::mpsc::sync_channel(1);
                 if let Err(error) = app.run_on_main_thread(move || {
                     let result = clipboard::inject_text(&text_to_insert, remote_typing);
                     let _ = tx.send(result);
                 }) {
-                    emit_pipeline_error(&app, &format!("Einfügen fehlgeschlagen: {error}"));
+                    emit_pipeline_error(&app, &format!("{paste_failed}: {error}"));
                 } else if let Ok(result) = rx.recv() {
                     if let Err(error) = result {
-                        emit_pipeline_error(&app, &format!("Einfügen fehlgeschlagen: {error}"));
+                        emit_pipeline_error(&app, &format!("{paste_failed}: {error}"));
                     }
                 }
             } else {
                 emit_pipeline_error(
                     &app,
-                    "Nicht verstanden. Bitte einen ganzen Satz sprechen.",
+                    tr(
+                        "Nicht verstanden. Bitte einen ganzen Satz sprechen.",
+                        "Did not catch that. Please say a full sentence.",
+                    ),
                 );
             }
         }
@@ -310,8 +325,8 @@ pub fn run() {
                 }
             }
 
-            let settings_item = MenuItem::with_id(app, "settings", "Einstellungen", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", tr("Einstellungen", "Settings"), true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", tr("Beenden", "Quit"), true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&settings_item, &quit_item])?;
 
             let tray_icon = {
@@ -364,7 +379,7 @@ pub fn run() {
                             if let Err(error) = state.audio.start_recording() {
                                 emit_pipeline_error(
                                     &pipeline_app,
-                                    &format!("Aufnahme geht nicht: {error}"),
+                                    &format!("{}: {error}", tr("Aufnahme geht nicht", "Cannot record")),
                                 );
                             }
                         }
@@ -412,7 +427,8 @@ pub fn run() {
             test_api_key,
             open_url,
             list_microphones,
-            mic_level
+            mic_level,
+            is_german
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")

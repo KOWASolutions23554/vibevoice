@@ -1,4 +1,5 @@
-import { modeBadge, modeLabel } from "./modes.js";
+import { t } from "./i18n.js";
+import { isTranslation, modeBadge, modeLabel } from "./modes.js";
 import { createMeter, formatDuration } from "./mic.js";
 import { createOrb } from "./orb.js";
 
@@ -30,7 +31,7 @@ const meter = createMeter((height, level) => {
   }
   const silent = !heardSound && now - startedAt > SILENCE_MS;
   statusText.textContent = silent
-    ? "Kein Ton. Ist das Mikrofon stumm?"
+    ? t("Kein Ton. Ist das Mikrofon stumm?", "No sound. Is the mic muted?")
     : formatDuration(now - startedAt);
 });
 
@@ -63,7 +64,7 @@ function showLocked() {
 
 function showTranscribing() {
   setStage("visible");
-  statusText.textContent = language === "de-en" ? "Übersetze" : "Schreibe";
+  statusText.textContent = isTranslation(language) ? t("Übersetze", "Translating") : t("Schreibe", "Writing");
   orb.setState("transcribing");
 }
 

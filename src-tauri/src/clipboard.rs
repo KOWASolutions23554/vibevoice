@@ -1,5 +1,5 @@
 use crate::focus::{prepare_target_for_input, InjectMethod};
-use arboard::Clipboard;
+use arboard::{Clipboard, SetExtWindows};
 use std::mem::size_of;
 use std::thread;
 use std::time::Duration;
@@ -34,7 +34,13 @@ fn paste_via_clipboard(text: &str, method: InjectMethod) -> Result<(), String> {
     let mut clipboard = Clipboard::new().map_err(|e| e.to_string())?;
     let backup = clipboard.get_text().ok();
 
-    clipboard.set_text(text).map_err(|e| e.to_string())?;
+    // Dictations are private: keep them out of Win+V and the cloud clipboard.
+    clipboard
+        .set()
+        .exclude_from_history()
+        .exclude_from_cloud()
+        .text(text)
+        .map_err(|e| e.to_string())?;
     thread::sleep(Duration::from_millis(80));
 
     match method {
@@ -228,7 +234,11 @@ fn send_inputs(inputs: &[INPUT]) -> Result<(), String> {
     unsafe {
         let sent = SendInput(inputs, size_of::<INPUT>() as i32);
         if sent as usize != inputs.len() {
-            return Err("Windows hat die Tastendrücke blockiert.".to_string());
+            return Err(crate::i18n::tr(
+                "Windows hat die Tastendrücke blockiert.",
+                "Windows blocked the keystrokes.",
+            )
+            .to_string());
         }
     }
 

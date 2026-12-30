@@ -268,6 +268,10 @@ main {
   border-radius: 23px;
 }
 
+:lang(en) .segments {
+  grid-template-columns: 1.35fr 1.5fr 1.1fr;
+}
+
 .segments > button,
 .segments > select {
   min-width: 0;

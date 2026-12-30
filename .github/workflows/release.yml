@@ -12,10 +12,10 @@ jobs:
       contents: write
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -31,20 +31,33 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
           releaseName: Vibe Voice v__VERSION__
           releaseBody: |
-            Download **Vibe Voice Tool_*_x64_en-US.msi** (or the German `.msi`) and double-click to install.
+            ### [Download Vibe-Voice-Setup.msi](https://github.com/KOWASolutions23554/vibevoice/releases/download/v__VERSION__/Vibe-Voice-Setup.msi)
 
-            After installation:
-            1. Open Vibe Voice from the Start menu (it runs in the system tray)
-            2. Without a key, the window opens by itself. Later, click the tray icon
-            3. Paste your own [Groq API key](https://console.groq.com/keys) under **Einstellungen → Groq-Schlüssel**
-            4. Hold `Ctrl+Win` and start talking
-          releaseDraft: false
+            1. Run the installer. It is not code-signed yet, so SmartScreen may warn you: **More info → Run anyway**
+            2. Paste your free [Groq API key](https://console.groq.com/keys) into the window that opens
+            3. Hold `Ctrl+Win` and talk
+
+            The `en-US` and `de-DE` files contain the same app, only the installer language differs.
+          generateReleaseNotes: true
+          releaseDraft: true
           prerelease: false
           args: --bundles msi
+
+      # A name without version, so the README can link to the latest installer.
+      # The release only goes public once that file is there.
+      - name: Add installer under a fixed name and publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp src-tauri/target/release/bundle/msi/*_en-US.msi Vibe-Voice-Setup.msi
+          tag="v$(node -p "require('./package.json').version")"
+          gh release upload "$tag" Vibe-Voice-Setup.msi --clobber
+          gh release edit "$tag" --draft=false --latest

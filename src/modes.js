@@ -1,26 +1,32 @@
 // Shared labels for the language mode, used by the settings window and the
-// recording overlay so both always say the same thing.
+// recording overlay so both always say the same thing. A mode is a spoken
+// language, plus "-en" when the text is translated to English.
+
+import { t } from "./i18n.js";
 
 const LABELS = {
-  auto: "Automatisch",
-  de: "Deutsch",
-  "de-en": "Deutsch → Englisch",
-  en: "Englisch",
-  uk: "Ukrainisch",
-  fr: "Französisch",
-  es: "Spanisch",
-  it: "Italienisch",
+  auto: t("Automatisch", "Auto-detect"),
+  "auto-en": t("Alle → Englisch", "Any → English"),
+  de: t("Deutsch", "German"),
+  en: t("Englisch", "English"),
+  uk: t("Ukrainisch", "Ukrainian"),
+  fr: t("Französisch", "French"),
+  es: t("Spanisch", "Spanish"),
+  it: t("Italienisch", "Italian"),
 };
 
-const BADGES = {
-  auto: "AUTO",
-  "de-en": "DE→EN",
-};
+export const MODES = ["auto", "de", "en", "uk", "fr", "es", "it"].flatMap((spoken) =>
+  spoken === "en" ? [spoken] : [spoken, `${spoken}-en`],
+);
 
-export function modeLabel(language) {
-  return LABELS[language] ?? language.toUpperCase();
+export function isTranslation(mode) {
+  return mode.endsWith("-en");
 }
 
-export function modeBadge(language) {
-  return BADGES[language] ?? language.toUpperCase();
+export function modeLabel(mode) {
+  return LABELS[mode] ?? `${LABELS[mode.replace("-en", "")]} → ${LABELS.en}`;
+}
+
+export function modeBadge(mode) {
+  return mode === "auto-en" ? "→EN" : mode.replace("-", "→").toUpperCase();
 }
